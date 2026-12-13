@@ -127,3 +127,15 @@ $('save').onclick=()=>{
   a.href=URL.createObjectURL(new Blob([JSON.stringify({origem:turma,alunos})],{type:'application/json'}))
   a.download=demo?'exemplo.json':'notas.json';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1000)
 }
+
+names.forEach((name,i)=>{
+  const row=document.createElement('label')
+  row.className='sampleRow'
+  row.innerHTML='<b>'+name+'</b>'+values[i].map(n=>'<span>'+(n||'–')+'</span>').join('')+'<input type="checkbox" aria-label="Conferi '+name+'">'
+  row.lastChild.checked=i<2
+  row.lastChild.onchange=()=>{
+    const count=$('sample').querySelectorAll(':checked').length
+    $('total').textContent=count===5?'Tudo conferido':count+' de 5'
+  }
+  $('sample').append(row)
+})

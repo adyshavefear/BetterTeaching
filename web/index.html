@@ -1,18 +1,30 @@
 <!doctype html><html lang="pt-BR"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>BetterTeaching • Diário de notas</title>
 <link rel="stylesheet" href="style.css">
-<header><a href="#" class="logo"><span>✓</span> BetterTeaching</a><a href="#guia">Como funciona</a><a class="btn" href="#mesa">Abrir diário ↗</a></header>
+<header><a href="#" class="logo"><svg width="37" height="36" viewBox="0 0 40 40" fill="#1958ef"><path d="M2 6Q12 5 19 11V36Q12 30 2 31ZM22 11Q29 5 38 6V31Q29 30 22 36Z"/><path d="M11 17l7 7L33 9" fill="none" stroke="white" stroke-width="3.5" stroke-linecap="round"/></svg>BetterTeaching</a>
+<nav><a href="#guia">Como funciona</a><a href="#preview">Demonstração</a><a href="#faq">Dúvidas</a></nav>
+<a class="btn dark" href="#mesa">Abrir diário <span><svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M3 13L13 3M4 3H13V12"/></svg></span></a></header>
 <main>
-<section class="hero"><div><small>● &nbsp; PARA PROFESSORES</small>
-<h1>Do caderno<br>para o <em>diário.</em></h1>
-<p>Fotografe suas anotações, confira cada nota e prepare o lançamento no SIGEDUC sem enviar fotos para uma IA.</p>
-<a class="btn" href="#mesa">Importar turma　→</a> <button class="plain" id="demo">Testar exemplo</button></div>
-<div class="art"><div class="paper"><b>Matemática　 ·　 8º A</b><canvas id="book" width="800" height="380"></canvas></div>
-<div class="ticket"><span>✓</span><div>Marina Costa<br><strong>8,5　 9,0　 7,5</strong></div></div></div></section>
-<section id="guia"><article><small>01 / TURMA</small><h3>Traga a chamada</h3>Exporte a lista pelo assistente Python e abra o JSON aqui.</article>
-<article><small>02 / FOTO</small><h3>Enquadre a tabela</h3>Use uma foto reta com uma coluna de nomes e três de notas.</article>
-<article><small>03 / REVISÃO</small><h3>Confira e exporte</h3>Valide cada linha antes de levar o arquivo ao assistente.</article></section>
-<section id="mesa"><small>BETTERTEACHING　/　ÁREA DE TRABALHO</small><h2>Diário de notas</h2>
+<section class="hero">
+<svg class="flight" viewBox="0 0 370 330" fill="none" aria-hidden="true"><path d="M-10 295C230 318 201 118 98 208S215 301 254 108" stroke="#4686ca" stroke-width="2.5" stroke-dasharray="7 9"/>
+<g transform="rotate(-12 250 85)"><path d="M153 60L349 10 234 148 231 97Z" fill="#fff"/><path d="M231 97L349 10 234 148" fill="#71a1ef"/><path d="M234 148L258 104 349 10" fill="#174eb7"/><path d="M249 98L349 10 300 163Z" fill="#f9fdff"/><path d="M153 60L349 10 231 97" fill="#ecf6ff"/></g></svg>
+<svg class="sun" viewBox="0 0 200 200" fill="none" stroke="#ffb420" stroke-width="6" stroke-linecap="round" aria-hidden="true"><circle cx="100" cy="100" r="47" fill="#ffce4c" stroke="none"/><path d="M99 10v23m44 14 17-23m5 54 24-8m-20 42 18 6m-46 38 13 19m-55-8-1 21m-43-36-16 18m-4-52-23 6m23-51-20-9m43-18L46 26"/><path d="M86 86v8m29-8v8m-32 14q17 21 34 0" stroke="#293045" stroke-width="4"/></svg>
+<div class="eyebrow"><i></i> Assistente de notas para professores</div>
+<h1>Do caderno ao diário<br>com <em>menos digitação.<svg viewBox="0 0 440 20" preserveAspectRatio="none"><path d="M4 16Q158 -5 435 10Q176 6 4 20" fill="#ffc539"/></svg></em></h1>
+<p>Use uma foto do caderno para revisar as notas da turma e preparar o lançamento no SIGEDUC.</p>
+<div class="actions"><a class="btn" href="#mesa">Importar turma <span>→</span></a><button class="plain" id="demo">▷　Testar exemplo</button></div>
+</section>
+<section id="preview">
+<div class="bar"><b>▤　Diário de classe</b><small>Exemplo interativo</small></div>
+<div class="sheet"><div class="line"><h3>Matemática · 8º A</h3><span>2º bimestre</span></div>
+<div class="compare"><div class="paper"><small>Foto do caderno</small><canvas id="book" width="800" height="380"></canvas></div>
+<div class="table"><div class="line"><small>Conferência</small><output id="total">2 de 5</output></div><div id="sample"></div></div></div>
+<p class="hint">Marque as linhas que você já conferiu. Os dados deste exemplo são fictícios.</p></div></section>
+<section id="guia"><h2>Como funciona</h2><div class="steps">
+<article><b>01</b><h3>Importe a chamada</h3>Abra a lista da turma exportada do SIGEDUC pelo assistente Python.</article>
+<article><b>02</b><h3>Enquadre o caderno</h3>Selecione a foto e ajuste as linhas e colunas à posição das notas.</article>
+<article><b>03</b><h3>Revise as notas</h3>Confira cada aluno e baixe o arquivo para preencher o diário pelo assistente.</article></div></section>
+<section id="mesa"><small>Área do professor</small><h2>Diário de notas</h2>
 <p>Os arquivos são processados neste navegador. Recarregar apaga a sessão.</p>
 <label class="btn">Abrir turma JSON<input hidden type="file" accept=".json" id="roster"></label>
 <label class="btn" id="photoLabel" hidden>Escolher foto<input hidden type="file" accept="image/*" id="photo"></label>
@@ -25,6 +37,10 @@
 <div id="review" hidden><h3>Conferência da chamada</h3>
 <p>Os nomes seguem a ordem do portal. Corrija diferenças na lista. Digite os valores inéditos e marque cada linha conferida. Recortes parecidos podem gerar sugestões amarelas nas linhas ainda vazias. Confira também os espaços em branco.</p>
 <div id="list"></div><p id="count" role="status"></p><button id="save" disabled>Baixar notas revisadas ↓</button> <button id="back">Ajustar foto</button></div>
+</section><section id="faq"><h2>Dúvidas frequentes</h2>
+<details><summary>O site lê qualquer letra?</summary><p>Você digita os primeiros exemplos. O diário compara os recortes e sugere valores para notas visualmente parecidas na mesma foto. Confira cada sugestão. A lista segue a ordem da chamada e permite corrigir o aluno de cada linha.</p></details>
+<details><summary>Como fotografar o caderno?</summary><p>Fotografe de cima, com luz uniforme e sem inclinar a câmera. Use linhas regulares e três colunas de notas de mesma largura.</p></details>
+<details><summary>Onde ficam as fotos e as notas?</summary><p>O processamento acontece no navegador, sem IA. Recarregar a página encerra a sessão. Os arquivos baixados continuam no seu dispositivo.</p></details>
 <details><summary>Como conectar ao SIGEDUC?</summary><p>Com o assistente instalado, abra o diário no Chromium configurado e selecione o bimestre. Para o 2º bimestre, por exemplo, execute <code>python script_notas.py turma turma.json 2</code>. Após revisar, execute <code>python script_notas.py preencher notas.json 2</code>. O portal pode salvar campos automaticamente.</p></details>
 </section></main><footer>BetterTeaching　 /　 Versão experimental</footer>
 <script src="reader.js"></script><script src="app.js"></script></html>
