@@ -84,3 +84,27 @@ h1{font-size:9.35vw;line-height:1.14}
 @media(max-width:360px){.actions{flex-direction:column}.dark span{display:none}.bar small{display:none}}
 @media(prefers-reduced-motion:no-preference){html{scroll-behavior:smooth}}
 .hero:before,.hero:after{mask-image:linear-gradient(black 52%,transparent 74%)}
+:root{--blue:#1046bd}
+.hero p,article,p,.line span,.hint{color:#30435c}
+a:hover,summary:hover{text-decoration:underline}
+.skip,.file{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+.skip:focus{position:fixed;top:10px;left:10px;background:white;padding:12px;z-index:5;clip-path:none;width:auto;height:auto}
+:focus-visible,label:focus-within.btn{outline:3px solid #101e42;outline-offset:4px;box-shadow:0 0 0 4px white}
+#legal{max-width:800px;padding-bottom:64px}
+#legal h3{margin-top:22px;font-size:20px}
+footer a,#mesa p a{text-decoration:underline;color:#103c9c;display:inline-block;padding:5px 0}
+summary{line-height:1.5}
+fieldset{margin:16px 0;min-width:0;border:1px solid #637996;border-radius:12px}
+input,select,.plain,#back,#reset{border-color:#62718a}
+button:disabled{opacity:1;background:#50627c}
+input[type=checkbox]{width:22px;height:22px}
+.row label{display:inline-flex;align-items:center;gap:4px;min-height:44px}
+.row .grade{width:66px}
+.auto{font-weight:bold;color:#503507}
+.clear{background:#273856}
+#mesa button{margin-block:6px}
+@media(max-width:850px){header{flex-wrap:wrap;gap:10px}nav{display:flex;order:3;width:100%;justify-content:space-between;gap:6px;font-size:14px;flex-wrap:wrap}nav a{padding:6px 0}}
+@media(forced-colors:active){.btn,button{border:1px solid ButtonText}}
+.row canvas[hidden]{display:none}
+.row label:has(.grade){gap:1px}
+#legal blockquote{margin:1em 0;padding-left:1em;border-left:3px solid #1046bd}

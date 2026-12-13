@@ -1,46 +1,88 @@
 <!doctype html><html lang="pt-BR"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="referrer" content="no-referrer">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self' blob:; connect-src 'none'; base-uri 'none'; form-action 'none'; object-src 'none'">
 <title>BetterTeaching • Diário de notas</title>
 <link rel="stylesheet" href="style.css">
-<header><a href="#" class="logo"><svg width="37" height="36" viewBox="0 0 40 40" fill="#1958ef"><path d="M2 6Q12 5 19 11V36Q12 30 2 31ZM22 11Q29 5 38 6V31Q29 30 22 36Z"/><path d="M11 17l7 7L33 9" fill="none" stroke="white" stroke-width="3.5" stroke-linecap="round"/></svg>BetterTeaching</a>
+<a class="skip" href="#mesa">Ir para o diário</a><header><a href="#" class="logo"><svg focusable="false" aria-hidden="true" width="37" height="36" viewBox="0 0 40 40" fill="#1958ef"><path d="M2 6Q12 5 19 11V36Q12 30 2 31ZM22 11Q29 5 38 6V31Q29 30 22 36Z"/><path d="M11 17l7 7L33 9" fill="none" stroke="white" stroke-width="3.5" stroke-linecap="round"/></svg>BetterTeaching</a>
 <nav><a href="#guia">Como funciona</a><a href="#preview">Demonstração</a><a href="#faq">Dúvidas</a></nav>
-<a class="btn dark" href="#mesa">Abrir diário <span><svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M3 13L13 3M4 3H13V12"/></svg></span></a></header>
+<a class="btn dark" href="#mesa">Abrir diário <span><svg focusable="false" aria-hidden="true" width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M3 13L13 3M4 3H13V12"/></svg></span></a></header>
 <main>
 <section class="hero">
-<svg class="flight" viewBox="0 0 370 330" fill="none" aria-hidden="true"><path d="M-10 295C230 318 201 118 98 208S215 301 254 108" stroke="#4686ca" stroke-width="2.5" stroke-dasharray="7 9"/>
+<svg focusable="false" aria-hidden="true" class="flight" viewBox="0 0 370 330" fill="none"><path d="M-10 295C230 318 201 118 98 208S215 301 254 108" stroke="#4686ca" stroke-width="2.5" stroke-dasharray="7 9"/>
 <g transform="rotate(-12 250 85)"><path d="M153 60L349 10 234 148 231 97Z" fill="#fff"/><path d="M231 97L349 10 234 148" fill="#71a1ef"/><path d="M234 148L258 104 349 10" fill="#174eb7"/><path d="M249 98L349 10 300 163Z" fill="#f9fdff"/><path d="M153 60L349 10 231 97" fill="#ecf6ff"/></g></svg>
-<svg class="sun" viewBox="0 0 200 200" fill="none" stroke="#ffb420" stroke-width="6" stroke-linecap="round" aria-hidden="true"><circle cx="100" cy="100" r="47" fill="#ffce4c" stroke="none"/><path d="M99 10v23m44 14 17-23m5 54 24-8m-20 42 18 6m-46 38 13 19m-55-8-1 21m-43-36-16 18m-4-52-23 6m23-51-20-9m43-18L46 26"/><path d="M86 86v8m29-8v8m-32 14q17 21 34 0" stroke="#293045" stroke-width="4"/></svg>
+<svg focusable="false" aria-hidden="true" class="sun" viewBox="0 0 200 200" fill="none" stroke="#ffb420" stroke-width="6" stroke-linecap="round"><circle cx="100" cy="100" r="47" fill="#ffce4c" stroke="none"/><path d="M99 10v23m44 14 17-23m5 54 24-8m-20 42 18 6m-46 38 13 19m-55-8-1 21m-43-36-16 18m-4-52-23 6m23-51-20-9m43-18L46 26"/><path d="M86 86v8m29-8v8m-32 14q17 21 34 0" stroke="#293045" stroke-width="4"/></svg>
 <div class="eyebrow"><i></i> Assistente de notas para professores</div>
-<h1>Do caderno ao diário<br>com <em>menos digitação.<svg viewBox="0 0 440 20" preserveAspectRatio="none"><path d="M4 16Q158 -5 435 10Q176 6 4 20" fill="#ffc539"/></svg></em></h1>
-<p>Use uma foto do caderno para revisar as notas da turma e preparar o lançamento no SIGEDUC.</p>
-<div class="actions"><a class="btn" href="#mesa">Importar turma <span>→</span></a><button class="plain" id="demo">▷　Testar exemplo</button></div>
+<h1>Do caderno ao diário<br>com <em>revisão por aluno.<svg focusable="false" aria-hidden="true" viewBox="0 0 440 20" preserveAspectRatio="none"><path d="M4 16Q158 -5 435 10Q176 6 4 20" fill="#ffc539"/></svg></em></h1>
+<p>Use uma foto de um caderno fictício para revisar as notas da turma e preparar o lançamento no SIGEDUC.</p>
+<div class="actions"><a class="btn" href="#mesa">Importar turma <span>→</span></a><button class="plain" id="demo">Testar exemplo</button></div>
 </section>
 <section id="preview">
-<div class="bar"><b>▤　Diário de classe</b><small>Exemplo interativo</small></div>
+<div class="bar"><b>Diário de classe</b><small>Exemplo interativo</small></div>
 <div class="sheet"><div class="line"><h3>Matemática · 8º A</h3><span>2º bimestre</span></div>
-<div class="compare"><div class="paper"><small>Foto do caderno</small><canvas id="book" width="800" height="380"></canvas></div>
+<div class="compare"><div class="paper"><small>Foto do caderno</small><canvas id="book" role="img" aria-label="Caderno fictício. As cinco linhas estão transcritas na lista de conferência a seguir." width="800" height="380"></canvas></div>
 <div class="table"><div class="line"><small>Conferência</small><output id="total">2 de 5</output></div><div id="sample"></div></div></div>
 <p class="hint">Marque as linhas que você já conferiu. Os dados deste exemplo são fictícios.</p></div></section>
 <section id="guia"><h2>Como funciona</h2><div class="steps">
-<article><b>01</b><h3>Importe a chamada</h3>Abra a lista da turma exportada do SIGEDUC pelo assistente Python.</article>
+<article><b>01</b><h3>Importe a chamada</h3>Abra uma lista fictícia no formato da turma exportada do SIGEDUC pelo assistente Python.</article>
 <article><b>02</b><h3>Enquadre o caderno</h3>Selecione a foto e ajuste as linhas e colunas à posição das notas.</article>
 <article><b>03</b><h3>Revise as notas</h3>Confira cada aluno e baixe o arquivo para preencher o diário pelo assistente.</article></div></section>
-<section id="mesa"><small>Área do professor</small><h2>Diário de notas</h2>
-<p>Os arquivos são processados neste navegador. Recarregar apaga a sessão.</p>
-<label class="btn">Abrir turma JSON<input hidden type="file" accept=".json" id="roster"></label>
-<label class="btn" id="photoLabel" hidden>Escolher foto<input hidden type="file" accept="image/*" id="photo"></label>
-<p id="status" role="status"></p>
-<div id="setup" hidden>
+<section id="mesa" tabindex="-1"><small>Área do professor</small><h2>Diário de notas</h2>
+<p>Teste apenas com dados fictícios. O diário processa os arquivos localmente. Inclua apenas a turma necessária e recorte a foto antes de abrir. <a href="#privacidade">Leia a política de privacidade</a>.</p>
+<label class="btn">Abrir lista da turma (JSON)<input class="file" type="file" accept=".json" id="roster"></label>
+<label class="btn" id="photoLabel" hidden>Escolher foto<input class="file" type="file" accept="image/png,image/jpeg,image/webp" id="photo"></label>
+<button id="manual" hidden>Digitar sem foto</button> <button class="clear">Limpar sessão</button><p id="status" role="status"></p>
+<div id="setup" tabindex="-1" hidden>
 <p>Toque primeiro no canto superior esquerdo da primeira linha de nomes e depois no canto inferior direito da última nota. Exclua cabeçalhos. Ajuste as divisões verdes para coincidir com o caderno.</p>
 <div class="controls"><label>Linhas <input id="rows" type="number" min="1" max="100"></label><label>Começar no aluno nº <input id="start" type="number" min="1" value="1"></label>
-<label>Largura dos nomes <input id="split" type="range" min="15" max="85" value="49"></label><button id="reset">Foto inteira</button></div>
-<canvas id="grid"></canvas><button id="read">Separar linhas →</button></div>
-<div id="review" hidden><h3>Conferência da chamada</h3>
-<p>Os nomes seguem a ordem do portal. Corrija diferenças na lista. Digite os valores inéditos e marque cada linha conferida. Recortes parecidos podem gerar sugestões amarelas nas linhas ainda vazias. Confira também os espaços em branco.</p>
-<div id="list"></div><p id="count" role="status"></p><button id="save" disabled>Baixar notas revisadas ↓</button> <button id="back">Ajustar foto</button></div>
+<label>Largura dos nomes <input id="split" type="range" min="15" max="85" value="49"></label><button id="reset">Restaurar foto inteira</button></div>
+<fieldset><legend>Limites da tabela em porcentagem da foto</legend>
+<div class="controls"><label>Esquerda <input id="edge0" type="number" min="0" max="100" step="0.1" value="0"></label><label>Topo <input id="edge1" type="number" min="0" max="100" step="0.1" value="0"></label><label>Direita <input id="edge2" type="number" min="0" max="100" step="0.1" value="100"></label><label>Base <input id="edge3" type="number" min="0" max="100" step="0.1" value="100"></label></div></fieldset>
+<canvas id="grid" role="img" aria-label="Foto selecionada com grade de recorte. Use os quatro limites numéricos para ajustar."></canvas><button id="read">Separar linhas →</button></div>
+<div id="review" tabindex="-1" hidden><h3>Conferência da chamada</h3>
+<p>Os nomes seguem a ordem do portal. Corrija diferenças na lista. Digite os valores inéditos e marque cada linha conferida. Na leitura por foto, o símbolo * indica uma sugestão. Use valores de 0 a 10 com até uma casa decimal. Confira também os espaços em branco.</p>
+<div id="list"></div><p id="count" role="status"></p><button id="save" disabled>Baixar notas revisadas ↓</button> <button id="back">Refazer recorte</button></div>
 </section><section id="faq"><h2>Dúvidas frequentes</h2>
 <details><summary>O site lê qualquer letra?</summary><p>Você digita os primeiros exemplos. O diário compara os recortes e sugere valores para notas visualmente parecidas na mesma foto. Confira cada sugestão. A lista segue a ordem da chamada e permite corrigir o aluno de cada linha.</p></details>
 <details><summary>Como fotografar o caderno?</summary><p>Fotografe de cima, com luz uniforme e sem inclinar a câmera. Use linhas regulares e três colunas de notas de mesma largura.</p></details>
 <details><summary>Onde ficam as fotos e as notas?</summary><p>O processamento acontece no navegador, sem IA. Recarregar a página encerra a sessão. Os arquivos baixados continuam no seu dispositivo.</p></details>
 <details><summary>Como conectar ao SIGEDUC?</summary><p>Com o assistente instalado, abra o diário no Chromium configurado e selecione o bimestre. Para o 2º bimestre, por exemplo, execute <code>python script_notas.py turma turma.json 2</code>. Após revisar, execute <code>python script_notas.py preencher notas.json 2</code>. O portal pode salvar campos automaticamente.</p></details>
-</section></main><footer>BetterTeaching　 /　 Versão experimental</footer>
+</section>
+<section id="legal" aria-labelledby="legalTitle">
+<h2 id="legalTitle">Privacidade e uso</h2>
+<p>Versão experimental privada · 13 de dezembro de 2026</p>
+<details id="privacidade"><summary>Política de privacidade</summary>
+<h3>Finalidade e dados</h3>
+<p>Este protótipo é destinado a professores adultos. Use apenas dados fictícios durante os testes. A ferramenta usa título da página, bimestre, IDs e nomes para relacionar a chamada às notas. A foto é opcional. Se escolhida, a imagem inteira é aberta na memória do navegador para separar linhas e comparar recortes. Recorte antes de importar e evite rostos, documentos, informações de saúde e outras turmas.</p>
+<p>A lista segue a ordem da chamada. O professor confere as sugestões e decide quais valores transcrever. A ferramenta não avalia desempenho nem decide aprovação.</p>
+<h3>Responsabilidade e fundamento</h3>
+<p>Antes do uso com alunos reais, a instituição deve identificar quem decide sobre o tratamento, definir responsabilidades, informar titulares e documentar uma hipótese legal para cada finalidade. Uma obrigação legal ou execução de política pública pode ser pertinente conforme a instituição e a atividade. A autorização de acesso ao sistema não substitui essa análise. Deve prevalecer o melhor interesse de crianças e adolescentes.</p>
+<h3>Fluxo e retenção</h3>
+<p>O código do diário processa arquivos localmente. Não envia fotos ou notas a serviços de análise. A hospedagem e o login privado podem tratar IP, navegador, horários e identificadores de sessão para entregar e proteger o site. Seus prazos de retenção e eventuais transferências internacionais ainda precisam ser verificados antes da abertura ao público.</p>
+<p>Use “Limpar sessão” para retirar os dados da tela e liberar as referências da aplicação. Os arquivos originais e baixados, cópias de segurança e registros do portal permanecem separados. Guarde os arquivos em dispositivo protegido e descarte as cópias de trabalho ao concluir a conferência, conforme as regras da instituição.</p>
+<p>O assistente Python usa Playwright para acessar o Chromium local. Após confirmação no terminal, escreve no SIGEDUC, que pode salvar cada alteração imediatamente. O portal segue as regras da instituição.</p>
+</details>
+<details id="direitos"><summary>Acesso, correção e exclusão de dados</summary>
+<p>Para limpar o diário neste dispositivo, use o botão abaixo. Apague separadamente os arquivos de trabalho e a lixeira quando permitido. A limpeza não cancela lançamentos no SIGEDUC.</p>
+<button class="clear">Limpar sessão local</button>
+<p>Alunos ou responsáveis podem pedir à instituição confirmação, acesso, correção, informação sobre compartilhamento e, quando aplicável, oposição, portabilidade, bloqueio, anonimização, eliminação ou revogação do consentimento. A guarda obrigatória pode limitar a exclusão. Use o canal oficial da instituição para registros escolares. É possível peticionar à ANPD nos casos previstos em lei.</p>
+<p>O BetterTeaching ainda não recebe solicitações online. O texto abaixo pode ser copiado e encaminhado ao responsável pelo tratamento. Evite anexar fotos ou listas completas.</p>
+<blockquote>Solicito informações sobre o uso dos meus dados ou dos dados de quem represento e a exclusão dos registros desnecessários ou tratados em desacordo com a LGPD. Peço confirmação da providência ou justificativa para a conservação.</blockquote>
+</details>
+<details id="cookies"><summary>Cookies e preferências</summary>
+<p><b>Necessários</b> · A plataforma de hospedagem pode usar cookies de autenticação e segurança. Você pode removê-los nas configurações do navegador. Isso pode encerrar o acesso privado.</p>
+<p><b>Estatísticas e publicidade desativadas</b> · O aplicativo não instala cookies opcionais, Google Analytics ou pixels de marketing. Não há consentimento opcional a conceder ou revogar nesta versão. A aplicação não grava uma preferência no dispositivo.</p>
+</details>
+<details id="termos"><summary>Termos de uso</summary>
+<p>Acesso privado para avaliação gratuita com exemplos fictícios. O uso com dados reais depende de autorização institucional, validação da integração e definição das responsabilidades de proteção de dados. Respeite as regras do portal e use somente contas e materiais autorizados.</p>
+<p>Não compartilhe senhas, fotos de terceiros sem autorização ou arquivos escolares em espaços públicos. Mantenha a conexão do assistente restrita ao computador. Verifique o aluno, a disciplina, o bimestre e os valores antes de confirmar. A ordem pode divergir e as sugestões podem conter erros. Confira o resultado no portal, inclusive após interrupções.</p>
+<p>Não há vínculo oficial declarado com o SIGEDUC. As regras brasileiras aplicáveis e os direitos legais do consumidor permanecem preservados. Mudanças relevantes serão indicadas pela data desta página.</p>
+</details>
+<details id="reembolso"><summary>Cancelamento e reembolso</summary>
+<p>Esta versão não oferece compra, cobrança ou renovação. Para interromper o uso, limpe a sessão e feche o site. Não há valor pago a devolver.</p>
+<p>Antes de qualquer venda, serão necessários identificação do fornecedor, condições da oferta e canal de cancelamento. Nas contratações de consumo a distância abrangidas pelo art. 49 do CDC, o prazo de arrependimento é de sete dias a partir da assinatura ou do recebimento do produto ou serviço, conforme o caso, com devolução imediata e integral dos valores pagos, atualizados. Outros direitos legais continuam válidos.</p>
+</details>
+<details id="acesso"><summary>Acessibilidade</summary><p>Use Tab e Shift + Tab para navegar, Enter para abrir seções e Espaço para marcar linhas. Ajuste os limites da foto pelos campos numéricos. Para trabalhar sem interpretar uma imagem, importe a turma e escolha “Digitar sem foto”. A escrita manual da foto não possui transcrição automática completa.</p></details>
+</section></main>
+<footer>BetterTeaching · Experimental
+<div><a href="#privacidade">Privacidade</a> · <a href="#termos">Termos</a> · <a href="#cookies">Cookies</a> · <a href="#direitos">Exclusão</a> · <a href="#reembolso">Reembolso</a> · <a href="#acesso">Acessibilidade</a></div></footer>
 <script src="reader.js"></script><script src="app.js"></script></html>

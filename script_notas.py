@@ -1,4 +1,6 @@
 import json
+import hashlib
+import os
 import logging
 from typing import List, Optional
 from pydantic import BaseModel, Field
@@ -100,7 +102,23 @@ def ler_turma(page, bimestre):
     return dict(turma=page.title(), bimestre=bimestre, alunos=alunos)
 
 
+def resumo_turma(turma):
+    lista = [[a["id_aluno"], a["nome_oficial"]] for a in turma["alunos"]]
+    texto = json.dumps([turma["turma"], turma["bimestre"], lista],
+                       ensure_ascii=False, separators=(",", ":"))
+    return hashlib.sha256(texto.encode("utf8")).hexdigest()
+
+
 def conferir(dados, turma):
+    if "origemHash" in dados:
+        if dados["origemHash"] != resumo_turma(turma):
+            raise ValueError("Turma ou bimestre divergente.")
+        alunos = []
+        for indice, n1, n2, n3 in dados["notas"]:
+            if type(indice) is not int or not 0 <= indice < len(turma["alunos"]):
+                raise ValueError("Linha inválida.")
+            alunos.append(dict(turma["alunos"][indice], nota1=n1, nota2=n2, nota3=n3))
+        dados = dict(origem=turma, alunos=alunos)
     if dados["origem"] != turma:
         raise ValueError("A turma, a ordem ou o bimestre mudou. Exporte de novo.")
     resultado = validar_mapeamento(dict(turma=turma["turma"], alunos=dados["alunos"]), turma["alunos"])
@@ -124,7 +142,7 @@ def executar_em_aba_ativa(arquivo, bimestre, exportar=False):
         page = paginas[0]
         turma = ler_turma(page, bimestre)
         if exportar:
-            with Path(arquivo).open("x", encoding="utf8") as saida:
+            with open(arquivo, "x", encoding="utf8", opener=lambda p, f: os.open(p, f, 0o600)) as saida:
                 json.dump(turma, saida, ensure_ascii=False)
             return
         dados = json.loads(Path(arquivo).read_text(encoding="utf8"))

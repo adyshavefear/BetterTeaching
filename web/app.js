@@ -12,10 +12,50 @@ names.forEach((name,i)=>{
 })
 let turma,source,box,first,lines=[],demo=false
 function status(msg){$('status').textContent=msg}
+let generation=0
+const edges=[0,1,2,3].map(i=>$('edge'+i))
+function discardImage(){
+  source?.close?.()
+  source=null; first=null; box=null; lines=[]
+  grid.width=1; grid.height=1
+  $('list').replaceChildren()
+  $('setup').hidden=$('review').hidden=true
+  $('count').textContent=''
+}
+function clearSession(){
+  generation++
+  discardImage()
+  turma=null; demo=false
+  $('manual').hidden=$('photoLabel').hidden=true
+  $('roster').value=$('photo').value=''
+  $('rows').value='';$('start').value=1
+  status('Sessão local limpa. Arquivos no dispositivo e registros do portal não foram apagados.')
+  $('mesa').focus()
+}
+document.querySelectorAll('.clear').forEach(button=>button.onclick=()=>{
+  if(!turma||confirm('Descartar a turma, a foto e as notas desta sessão?')) clearSession()
+})
+function openPolicy(){
+  const section=document.getElementById(location.hash.slice(1))
+  if(section?.matches('#legal details')){
+    section.open=true
+    section.querySelector('summary').focus()
+  }
+}
+window.addEventListener('hashchange',openPolicy)
+document.querySelectorAll('a[href^="#"]').forEach(a=>a.addEventListener('click',()=>{
+  if(a.hash===location.hash)openPolicy()
+}))
+openPolicy()
 function loadClass(data,example=false){
   const a=data.alunos
   if(!Array.isArray(a)||!a.length||a.length>1000||!a.every(x=>typeof x.id_aluno==='string'&&x.id_aluno&&typeof x.nome_oficial==='string'&&x.nome_oficial)||new Set(a.map(x=>x.id_aluno)).size!==a.length||![1,2,3,4].includes(data.bimestre)) throw Error('Arquivo de turma inválido.')
-  turma=data; demo=example
+  if(typeof data.turma!=='string'||data.turma.length>500||a.some(x=>x.id_aluno.length>512||x.nome_oficial.length>512))throw Error()
+  generation++
+  discardImage()
+  turma={turma:data.turma,bimestre:data.bimestre,alunos:a.map(({id_aluno,nome_oficial})=>({id_aluno,nome_oficial}))}
+  demo=example
+  $('manual').hidden=false
   $('setup').hidden=$('review').hidden=true
   $('photoLabel').hidden=example
   $('start').value=1
@@ -23,25 +63,50 @@ function loadClass(data,example=false){
   status((demo?'Exemplo fictício':'Turma carregada')+' · '+a.length+' alunos · '+data.bimestre+'º bimestre')
 }
 function loadImage(img){
+  discardImage()
   const scale=Math.min(1,2600/Math.max(img.width,img.height))
   grid.width=img.width*scale; grid.height=img.height*scale
   source=img
   $('review').hidden=true; $('setup').hidden=false
-  reset()
+  reset(); $("setup").focus()
 }
 $('demo').onclick=()=>{
+  if(turma&&!confirm('Substituir a sessão atual pelo exemplo?'))return
   loadClass({turma:'8º A',bimestre:2,alunos:names.map((nome_oficial,i)=>({id_aluno:String(i),nome_oficial}))},true)
-  loadImage(book); $('mesa').scrollIntoView()
+  loadImage(book)
 }
 for(const id of ['roster','photo']) $(id).onchange=async e=>{
   const file=e.target.files[0]; e.target.value=''
-  if(!file)return
+  if(!file||lines.length&&!confirm('Trocar o arquivo e descartar esta revisão?'))return
+  const token=++generation
   try{
-    if(id==='roster') loadClass(JSON.parse(await file.text()))
-    else loadImage(await createImageBitmap(file))
-  }catch{alert('Não foi possível abrir o arquivo. Verifique o formato e tente novamente.')}
+    if(id==='roster'){
+      if(file.size>2000000) throw Error()
+      const data=JSON.parse(await file.text())
+      if(token!==generation)return
+      loadClass(data)
+      $('photo').focus()
+    }else{
+      if(!turma||file.size>15000000||!['image/png','image/jpeg','image/webp'].includes(file.type))throw Error()
+      const img=await createImageBitmap(file)
+      if(token!==generation){img.close();return}
+      loadImage(img)
+    }
+  }catch{alert('Não foi possível abrir o arquivo. Use JSON de até 2 MB ou foto JPEG, PNG ou WebP de até 15 MB.')}
 }
-function reset(){first=null;box=[0,0,grid.width,grid.height];draw()}
+function syncEdges(){
+  const [x,y,w,h]=box
+  const ratios=[x/grid.width,y/grid.height,(x+w)/grid.width,(y+h)/grid.height]
+  edges.forEach((e,i)=>e.value=(ratios[i]*100).toFixed(1))
+}
+for(const edge of edges)edge.onchange=()=>{
+  const [l,t,r,b]=edges.map(e=>e.valueAsNumber/100)
+  if(edges.some(e=>!e.value||!e.validity.valid)||l>=r||t>=b){
+    syncEdges();alert('Use limites de 0 a 100. A direita e a base devem ser maiores que a esquerda e o topo.');return
+  }
+  first=null;box=[l*grid.width,t*grid.height,(r-l)*grid.width,(b-t)*grid.height];syncEdges();draw()
+}
+function reset(){first=null;box=[0,0,grid.width,grid.height];syncEdges();draw()}
 $('reset').onclick=reset
 function geometry(){
   const [x,y,w,h]=box,n=Number($('rows').value),left=w*Number($('split').value)/100
@@ -61,12 +126,13 @@ grid.onclick=e=>{
   if(!first) first=[x,y]
   else{
     if(x>first[0]&&y>first[1])box=[...first,x-first[0],y-first[1]]
-    first=null
+    first=null;syncEdges()
   }
   draw()
 }
 for(const id of ['rows','split']) $(id).oninput=draw
 function update(){
+  generation++
   const examples=[]
   for(const l of lines) if(l.check.checked) for(const c of l.cells){
     const value=parseGrade(c.input.value)
@@ -77,23 +143,37 @@ function update(){
     const val=suggest(c.mask,examples)
     c.auto=val!==null
     c.input.classList.toggle('suggest',c.auto)
+    c.mark.textContent=c.auto?'*':''
+    c.input.setAttribute('aria-label',c.name+(c.auto?', sugestão para revisar':''))
     c.input.value=c.auto?String(val).replace('.',','):''
   }
   const count=lines.filter(l=>l.check.checked).length
   $('count').textContent=count+' de '+lines.length+' linhas conferidas'
   $('save').disabled=count!==lines.length
 }
-$('read').onclick=()=>{
-  const {x,y,w,n,left,cw,rh}=geometry(),offset=Number($('start').value)-1
+$('manual').onclick=()=>{if(lines.length&&!confirm('Descartar a revisão atual e iniciar a digitação?'))return;generation++;discardImage();buildRows(true)}
+$('read').onclick=()=>buildRows(false)
+function buildRows(manual){
+  $('back').hidden=manual
+  const {x,y,w,n,left,cw,rh}=manual?{n:turma.alunos.length}:geometry(),offset=manual?0:Number($('start').value)-1
   if(first||!Number.isInteger(n)||n<1||n>100||!Number.isInteger(offset)||offset<0||offset+n>turma.alunos.length||rh<16||cw<14)return alert('Confira os dois cantos, a resolução, as linhas e o aluno inicial.')
   $('list').replaceChildren();lines=[]
   for(let i=0;i<n;i++){
     const row=document.createElement('div');row.className='row'
     row.innerHTML='<canvas></canvas><select aria-label="Aluno"></select><label><input type="checkbox"> Conferi</label>'
     const [crop,select,label]=row.children,check=label.firstChild
+    const line='Linha '+(i+1)
+    select.setAttribute('aria-label',line+', aluno')
+    check.setAttribute('aria-label',line+', conferi')
+    crop.setAttribute('role','img')
+    crop.setAttribute('aria-label',line+' da foto original para comparação visual')
+    crop.hidden=manual
+    let g
+    if(!manual){
     crop.width=w;crop.height=rh
-    const g=crop.getContext('2d')
+    g=crop.getContext('2d')
     g.drawImage(source,x*source.width/grid.width,(y+i*rh)*source.height/grid.height,w*source.width/grid.width,rh*source.height/grid.height,0,0,w,rh)
+    }
     turma.alunos.forEach((a,j)=>select.add(new Option((j+1)+' · '+a.nome_oficial,j)))
     select.value=offset+i
     select.onchange=()=>{check.checked=false;update()}
@@ -101,9 +181,14 @@ $('read').onclick=()=>{
     for(let j=0;j<3;j++){
       const input=document.createElement('input')
       input.placeholder='N'+(j+1);input.inputMode='decimal';input.className='grade'
-      const cell={input,mask:mask(g.getImageData(left+j*cw,0,cw,crop.height))}
-      input.oninput=()=>{cell.edited=true;cell.auto=false;input.classList.remove('suggest');check.checked=false;update()}
-      cells.push(cell);row.insertBefore(input,label)
+      const mark=document.createElement('span')
+      mark.className='auto'
+      const name=line+', nota '+(j+1)
+      input.setAttribute('aria-label',name)
+      input.autocomplete='off'
+      const cell={input,mark,name,mask:manual?null:mask(g.getImageData(left+j*cw,0,cw,crop.height))}
+      input.oninput=()=>{mark.textContent='';input.setAttribute('aria-label',name);cell.edited=true;cell.auto=false;input.classList.remove('suggest');check.checked=false;update()}
+      cells.push(cell);const wrap=document.createElement("label");wrap.append(input,mark);row.insertBefore(wrap,label)
     }
     check.onchange=()=>{
       try{cells.forEach(c=>parseGrade(c.input.value))}
@@ -112,10 +197,11 @@ $('read').onclick=()=>{
     }
     lines.push({select,cells,check});$('list').append(row)
   }
-  $('setup').hidden=true;$('review').hidden=false;update();$('review').scrollIntoView()
+  $('setup').hidden=true;$('review').hidden=false;update();$('review').focus()
 }
-$('back').onclick=()=>{$('setup').hidden=false;$('review').hidden=true}
-$('save').onclick=()=>{
+$('back').onclick=()=>{if(!confirm('Refazer o recorte descarta as notas desta revisão. Continuar?'))return;$('setup').hidden=false;$('review').hidden=true;$('setup').focus()}
+$('save').onclick=async ()=>{
+  const token=generation
   const alunos=lines.map(l=>{
     const a={...turma.alunos[l.select.value]}
     l.cells.forEach((c,i)=>a['nota'+(i+1)]=parseGrade(c.input.value))
@@ -123,8 +209,15 @@ $('save').onclick=()=>{
   })
   if(new Set(alunos.map(a=>a.id_aluno)).size!==alunos.length)return alert('Há alunos repetidos. Corrija a chamada.')
   if(!alunos.some(a=>[a.nota1,a.nota2,a.nota3].some(n=>n!==null)))return alert('Informe pelo menos uma nota.')
+  if(!crypto.subtle)return alert('Use uma conexão HTTPS para exportar.')
+  const notas=alunos.flatMap((a,i)=>[a.nota1,a.nota2,a.nota3].every(v=>v===null)?[]:[[Number(lines[i].select.value),a.nota1,a.nota2,a.nota3]])
+  const bytes=new TextEncoder().encode(JSON.stringify([turma.turma,turma.bimestre,turma.alunos.map(a=>[a.id_aluno,a.nome_oficial])]))
+  const hash=await crypto.subtle.digest('SHA-256',bytes)
+  if(token!==generation)return
+  const origemHash=Array.from(new Uint8Array(hash),b=>b.toString(16).padStart(2,'0')).join('')
+
   const a=document.createElement('a')
-  a.href=URL.createObjectURL(new Blob([JSON.stringify({origem:turma,alunos})],{type:'application/json'}))
+  a.href=URL.createObjectURL(new Blob([JSON.stringify({origemHash,notas})],{type:'application/json'}))
   a.download=demo?'exemplo.json':'notas.json';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1000)
 }
 

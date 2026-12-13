@@ -38,3 +38,9 @@ O assistente compara título, bimestre e lista completa de IDs e nomes. Discipli
 ## Testes
 
 Execute `python -m unittest -v` e `node test_reader.js`. Não exigem acesso ao portal.
+
+## Atualização de privacidade de 13/12/2026
+
+Use apenas dados fictícios durante o piloto. Atualize o script Python junto com a interface. O novo arquivo de notas contém posições, valores e um resumo SHA-256 da chamada. O script anterior não lê esse formato. O novo script aceita também os arquivos legados. O resumo permite comparar chamadas, mas não autentica o autor e não anonimiza as notas. A lista de entrada ainda contém identificadores e nomes. Nunca publique esses arquivos. A revisão no terminal exibe nomes e notas. Evite gravações do terminal e compartilhamento de tela.
+
+A opção “Digitar sem foto” permite usar a lista importada sem conteúdo visual. Veja a [auditoria e pendências](AUDITORIA.md).

@@ -57,6 +57,18 @@ class NotasTest(unittest.TestCase):
         with self.assertRaises(ValueError):
             conferir(dados, origem)
 
+    def test_exportacao_minima(self):
+        origem = dict(turma="Turma Á", alunos=self.alunos, bimestre=2)
+        dados = dict(origemHash="d7951505f14e39ab41fae84dbec65161bfce7ecf7b76f175ad9cb6a13254dd52", notas=[[0, 0, 10, None]])
+        self.assertEqual(conferir(dados, origem)["alunos"], self.resultado["alunos"])
+        with self.assertRaises(ValueError):
+            conferir(dados, {**origem, "bimestre": 3})
+        for indice in [-1, 1, True]:
+            with self.assertRaises(ValueError):
+                conferir({**dados, "notas": [[indice, 0, 2, None]]}, origem)
+        with self.assertRaises(ValueError):
+            conferir({**dados, "notas": dados["notas"] * 2}, origem)
+
     def test_bimestre_invalido_nao_abre_navegador(self):
         with patch("script_notas.sync_playwright") as navegador:
             with self.assertRaises(ValueError):
