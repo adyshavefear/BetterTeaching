@@ -4,7 +4,7 @@ from unittest.mock import MagicMock, patch
 from script_notas import (
     executar_em_aba_ativa,
     planejar_preenchimento,
-    processar_cadernos_com_html,
+    conferir,
     validar_mapeamento,
 )
 
@@ -46,13 +46,16 @@ class NotasTest(unittest.TestCase):
         self.assertEqual([item[1] for item in plano], ["0,0", "10,0"])
         page.locator.assert_called_with('[id="aluno:1"]')
 
-    def test_erro_permanente_da_api_nao_e_repetido(self):
-        with patch("script_notas.genai.Client") as client:
-            chamada = client.return_value.models.generate_content
-            chamada.side_effect = RuntimeError("401: invalid credentials")
-            with self.assertRaises(RuntimeError):
-                processar_cadernos_com_html([], self.alunos)
-            self.assertEqual(chamada.call_count, 1)
+    def test_origem_divergente_e_precisao(self):
+        origem = dict(turma="Teste", alunos=self.alunos, bimestre=2)
+        dados = dict(origem=origem, alunos=self.resultado["alunos"])
+        self.assertEqual(conferir(dados, origem)["alunos"], dados["alunos"])
+        for mudanca in (dict(bimestre=3), dict(turma="Outra"), dict(alunos=[])):
+            with self.assertRaises(ValueError):
+                conferir(dados, {**origem, **mudanca})
+        dados["alunos"][0]["nota1"] = 7.55
+        with self.assertRaises(ValueError):
+            conferir(dados, origem)
 
     def test_bimestre_invalido_nao_abre_navegador(self):
         with patch("script_notas.sync_playwright") as navegador:

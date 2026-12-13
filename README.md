@@ -1,49 +1,40 @@
 # BetterTeaching
 
-Work in progress: a Python assistant that reads grade sheet images with Gemini,
-matches students to the current school portal page, and fills three grade fields
-per student using Playwright. Review the extracted results before confirming.
+Assistente experimental de transcrição de notas do caderno para SIGEDUC. Sem modelos de IA, chaves ou serviços de reconhecimento. O site processa uma foto por vez no navegador. O assistente Python acessa o diário já aberto pelo professor.
 
-## Setup
+## Instalação local
 
-Use Python 3.10 or later:
+Python 3.10+ e Chromium. Em Linux, execute na raiz do projeto.
 
 ```bash
-python3 -m venv venv
-source venv/bin/activate
-pip install -r requirements.txt
+python3 -m venv .venv
+source .venv/bin/activate
+python -m pip install -r requirements.txt
+chromium --remote-debugging-address=127.0.0.1 --remote-debugging-port=9222 --user-data-dir="$(mktemp -d)" &
 ```
 
-Set `GEMINI_API_KEY` in your environment or a local `.env` file. Never commit
-credentials. Start a Chromium browser with a separate debugging profile:
+Mantenha essa porta restrita ao computador e feche o navegador dedicado após o uso. Entre manualmente no portal, abra um único diário e selecione o bimestre. Espere o carregamento terminar. Exemplo para o segundo bimestre.
 
 ```bash
-chromium --remote-debugging-address=127.0.0.1 --remote-debugging-port=9222 --user-data-dir=/tmp/betterteaching-browser
-python script_notas.py /path/to/grade-sheet.jpeg
+python script_notas.py turma turma.json 2
 ```
 
-Sign in manually and open the class grade page in the first browser tab before
-continuing at the terminal prompt. Close the debugging browser when finished.
-Keep its debugging port restricted to the local computer.
+Abra web/index.html diretamente no navegador. Para experimentar sem portal, escolha **Testar exemplo**, depois **Separar linhas**. Preencha a primeira linha com 8,5 / 9 / 7,5 e clique em **Conferi**. As sugestões aparecem em amarelo.
 
-## Data handling and limitations
+## Uso com o caderno
 
-Run `python -m unittest -v` to check validation and field selection without
-calling Gemini or connecting to the school portal. The complete response and
-all target fields are checked before filling starts. Unknown or repeated student
-IDs, mismatched names, invalid grades and missing or ambiguous fields stop the
-operation. Field positions are never used to guess a grade column.
+1. Abra o JSON e uma foto reta e clara. Selecione dois cantos opostos da tabela sem o cabeçalho. Informe o número de linhas e o primeiro aluno. Ajuste a largura dos nomes. São necessárias linhas de altura regular e três colunas de nota de mesma largura.
+2. Compare cada recorte com a chamada. O vínculo inicial é pela posição. Não há leitura do nome manuscrito. Corrija diferenças no seletor, inclusive se houver alunos ausentes.
+3. Digite notas inéditas e confirme cada linha. O site compara recortes inteiros pela distribuição de pixels escuros em uma grade de 32 por 20. Só sugere valores com exemplo manual semelhante na mesma foto e sem conflito. A demonstração usa texto renderizado. A caligrafia pode exigir digitação integral. Trocar a foto ou refazer a divisão reinicia a revisão.
+4. Baixe as notas antes de mudar de foto. Campos vazios são ignorados, zero é uma nota. Mantenha os arquivos pessoais fora do repositório, em pasta privada, e remova-os após o uso.
+5. Confira turma, disciplina, bimestre e valores antes de autorizar no terminal.
 
-- The script uploads the supplied images and sends student names and portal IDs
-  to Google's Gemini API. Only run it with data you are authorized to process
-  through that external service. Git exclusions do not prevent these uploads.
-- Local images, environment files, saved portal pages, virtual environments, and
-  logs are excluded from Git. Logs and terminal output can contain student names
-  and grades; protect them locally.
-- Only the script and the explicitly allowed setup/documentation files are
-  included in the repository. Review any future changes before publishing.
-- This is a prototype tied to portal selectors and the configured Gemini model.
-  Model availability, student matching, and live portal behavior have not been
-  verified here. Review every match and the selected term before confirming;
-  change events may trigger portal persistence.
-- No school records or real student images are distributed with this project.
+```bash
+python script_notas.py preencher notas.json 2
+```
+
+O assistente compara título, bimestre e lista completa de IDs e nomes. Disciplinas diferentes podem ter os mesmos identificadores. O portal pode salvar ao alterar cada campo. Em caso de interrupção, confira os lançamentos parciais antes de tentar novamente. Campos ocupados bloqueiam o lote. Valide em ambiente de testes antes de usar com alunos reais.
+
+## Testes
+
+Execute `python -m unittest -v` e `node test_reader.js`. Não exigem acesso ao portal.

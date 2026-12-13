@@ -1,0 +1,30 @@
+<!doctype html><html lang="pt-BR"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>BetterTeaching • Diário de notas</title>
+<link rel="stylesheet" href="style.css">
+<header><a href="#" class="logo"><span>✓</span> BetterTeaching</a><a href="#guia">Como funciona</a><a class="btn" href="#mesa">Abrir diário ↗</a></header>
+<main>
+<section class="hero"><div><small>● &nbsp; PARA PROFESSORES</small>
+<h1>Do caderno<br>para o <em>diário.</em></h1>
+<p>Fotografe suas anotações, confira cada nota e prepare o lançamento no SIGEDUC sem enviar fotos para uma IA.</p>
+<a class="btn" href="#mesa">Importar turma　→</a> <button class="plain" id="demo">Testar exemplo</button></div>
+<div class="art"><div class="paper"><b>Matemática　 ·　 8º A</b><canvas id="book" width="800" height="380"></canvas></div>
+<div class="ticket"><span>✓</span><div>Marina Costa<br><strong>8,5　 9,0　 7,5</strong></div></div></div></section>
+<section id="guia"><article><small>01 / TURMA</small><h3>Traga a chamada</h3>Exporte a lista pelo assistente Python e abra o JSON aqui.</article>
+<article><small>02 / FOTO</small><h3>Enquadre a tabela</h3>Use uma foto reta com uma coluna de nomes e três de notas.</article>
+<article><small>03 / REVISÃO</small><h3>Confira e exporte</h3>Valide cada linha antes de levar o arquivo ao assistente.</article></section>
+<section id="mesa"><small>BETTERTEACHING　/　ÁREA DE TRABALHO</small><h2>Diário de notas</h2>
+<p>Os arquivos são processados neste navegador. Recarregar apaga a sessão.</p>
+<label class="btn">Abrir turma JSON<input hidden type="file" accept=".json" id="roster"></label>
+<label class="btn" id="photoLabel" hidden>Escolher foto<input hidden type="file" accept="image/*" id="photo"></label>
+<p id="status" role="status"></p>
+<div id="setup" hidden>
+<p>Toque primeiro no canto superior esquerdo da primeira linha de nomes e depois no canto inferior direito da última nota. Exclua cabeçalhos. Ajuste as divisões verdes para coincidir com o caderno.</p>
+<div class="controls"><label>Linhas <input id="rows" type="number" min="1" max="100"></label><label>Começar no aluno nº <input id="start" type="number" min="1" value="1"></label>
+<label>Largura dos nomes <input id="split" type="range" min="15" max="85" value="49"></label><button id="reset">Foto inteira</button></div>
+<canvas id="grid"></canvas><button id="read">Separar linhas →</button></div>
+<div id="review" hidden><h3>Conferência da chamada</h3>
+<p>Os nomes seguem a ordem do portal. Corrija diferenças na lista. Digite os valores inéditos e marque cada linha conferida. Recortes parecidos podem gerar sugestões amarelas nas linhas ainda vazias. Confira também os espaços em branco.</p>
+<div id="list"></div><p id="count" role="status"></p><button id="save" disabled>Baixar notas revisadas ↓</button> <button id="back">Ajustar foto</button></div>
+<details><summary>Como conectar ao SIGEDUC?</summary><p>Com o assistente instalado, abra o diário no Chromium configurado e selecione o bimestre. Para o 2º bimestre, por exemplo, execute <code>python script_notas.py turma turma.json 2</code>. Após revisar, execute <code>python script_notas.py preencher notas.json 2</code>. O portal pode salvar campos automaticamente.</p></details>
+</section></main><footer>BetterTeaching　 /　 Versão experimental</footer>
+<script src="reader.js"></script><script src="app.js"></script></html>
