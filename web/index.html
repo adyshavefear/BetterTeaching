@@ -1,11 +1,11 @@
 <!doctype html><html lang="pt-BR"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="referrer" content="no-referrer">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self' blob:; connect-src 'none'; base-uri 'none'; form-action 'none'; object-src 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self' blob:; connect-src 'self'; base-uri 'none'; form-action 'none'; object-src 'none'">
 <title>BetterTeaching • Diário de notas</title>
 <link rel="stylesheet" href="style.css">
 <a class="skip" href="#mesa">Ir para o diário</a><header><a href="#" class="logo"><svg focusable="false" aria-hidden="true" width="37" height="36" viewBox="0 0 40 40" fill="#1958ef"><path d="M2 6Q12 5 19 11V36Q12 30 2 31ZM22 11Q29 5 38 6V31Q29 30 22 36Z"/><path d="M11 17l7 7L33 9" fill="none" stroke="white" stroke-width="3.5" stroke-linecap="round"/></svg>BetterTeaching</a>
 <nav><a href="#guia">Como funciona</a><a href="#preview">Demonstração</a><a href="#faq">Dúvidas</a></nav>
-<a class="btn dark" href="#mesa">Abrir diário <span><svg focusable="false" aria-hidden="true" width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M3 13L13 3M4 3H13V12"/></svg></span></a></header>
+<a class="btn dark" href="/entrar">Entrar <span><svg focusable="false" aria-hidden="true" width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M3 13L13 3M4 3H13V12"/></svg></span></a></header>
 <main>
 <section class="hero">
 <svg focusable="false" aria-hidden="true" class="flight" viewBox="0 0 370 330" fill="none"><path d="M-10 295C230 318 201 118 98 208S215 301 254 108" stroke="#4686ca" stroke-width="2.5" stroke-dasharray="7 9"/>
@@ -14,7 +14,7 @@
 <div class="eyebrow"><i></i> Assistente de notas para professores</div>
 <h1>Do caderno ao diário<br>com <em>revisão por aluno.<svg focusable="false" aria-hidden="true" viewBox="0 0 440 20" preserveAspectRatio="none"><path d="M4 16Q158 -5 435 10Q176 6 4 20" fill="#ffc539"/></svg></em></h1>
 <p>Use uma foto de um caderno fictício para revisar as notas da turma e preparar o lançamento no SIGEDUC.</p>
-<div class="actions"><a class="btn" href="#mesa">Importar turma <span>→</span></a><button class="plain" id="demo">Testar exemplo</button></div>
+<div class="actions"><a class="btn" href="/conta">Minhas turmas <span>→</span></a><button class="plain" id="demo">Testar exemplo</button></div>
 </section>
 <section id="preview">
 <div class="bar"><b>Diário de classe</b><small>Exemplo interativo</small></div>
@@ -56,6 +56,9 @@
 <p>A lista segue a ordem da chamada. O professor confere as sugestões e decide quais valores transcrever. A ferramenta não avalia desempenho nem decide aprovação.</p>
 <h3>Responsabilidade e fundamento</h3>
 <p>Antes do uso com alunos reais, a instituição deve identificar quem decide sobre o tratamento, definir responsabilidades, informar titulares e documentar uma hipótese legal para cada finalidade. Uma obrigação legal ou execução de política pública pode ser pertinente conforme a instituição e a atividade. A autorização de acesso ao sistema não substitui essa análise. Deve prevalecer o melhor interesse de crianças e adolescentes.</p>
+<h3>Conta e assinatura</h3>
+<p>O login é feito com ChatGPT. O servidor usa o identificador da conta e o e-mail autenticado para reconhecer o usuário e verificar a administração. Ao criar um perfil, guardamos identificador, código de atendimento, situação e validade do acesso, versão do cadastro e apelidos das turmas no banco da hospedagem. Não inclua dados de alunos nesses apelidos. A administração consulta códigos e assinaturas para controlar o acesso, sem receber a lista de alunos.</p>
+<p>Os apelidos permanecem até sua remoção. Suspender o acesso não exclui o perfil. Dados de conta permanecem durante o piloto, com revisão e descarte ao encerrá-lo, ressalvadas obrigações legais. A gestão de acesso se destina à execução do serviço solicitado pelo usuário. Consultamos o servidor ao exportar para confirmar o acesso à turma, sem enviar seu conteúdo.</p>
 <h3>Fluxo e retenção</h3>
 <p>O código do diário processa arquivos localmente. Não envia fotos ou notas a serviços de análise. A hospedagem e o login privado podem tratar IP, navegador, horários e identificadores de sessão para entregar e proteger o site. Seus prazos de retenção e eventuais transferências internacionais ainda precisam ser verificados antes da abertura ao público.</p>
 <p>Use “Limpar sessão” para retirar os dados da tela e liberar as referências da aplicação. Os arquivos originais e baixados, cópias de segurança e registros do portal permanecem separados. Guarde os arquivos em dispositivo protegido e descarte as cópias de trabalho ao concluir a conferência, conforme as regras da instituição.</p>
@@ -73,7 +76,7 @@
 <p><b>Estatísticas e publicidade desativadas</b> · O aplicativo não instala cookies opcionais, Google Analytics ou pixels de marketing. Não há consentimento opcional a conceder ou revogar nesta versão. A aplicação não grava uma preferência no dispositivo.</p>
 </details>
 <details id="termos"><summary>Termos de uso</summary>
-<p>Acesso privado para avaliação gratuita com exemplos fictícios. O uso com dados reais depende de autorização institucional, validação da integração e definição das responsabilidades de proteção de dados. Respeite as regras do portal e use somente contas e materiais autorizados.</p>
+<p>A ativação é manual e o vencimento bloqueia o diário online. Acesso privado para avaliação gratuita com exemplos fictícios. O uso com dados reais depende de autorização institucional, validação da integração e definição das responsabilidades de proteção de dados. Respeite as regras do portal e use somente contas e materiais autorizados.</p>
 <p>Não compartilhe senhas, fotos de terceiros sem autorização ou arquivos escolares em espaços públicos. Mantenha a conexão do assistente restrita ao computador. Verifique o aluno, a disciplina, o bimestre e os valores antes de confirmar. A ordem pode divergir e as sugestões podem conter erros. Confira o resultado no portal, inclusive após interrupções.</p>
 <p>Não há vínculo oficial declarado com o SIGEDUC. As regras brasileiras aplicáveis e os direitos legais do consumidor permanecem preservados. Mudanças relevantes serão indicadas pela data desta página.</p>
 </details>

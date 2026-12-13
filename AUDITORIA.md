@@ -37,3 +37,9 @@ Pendentes testes com NVDA, VoiceOver e TalkBack, zoom de 200% e 400%, cores for�
 - [ECA Digital](https://www.planalto.gov.br/ccivil_03/_ato2023-2026/2025/lei/l15211.htm) e [Marco Civil](https://www.planalto.gov.br/ccivil_03/_ato2011-2014/2014/lei/l12965.htm)
 - [CDC](https://www.planalto.gov.br/ccivil_03/leis/l8078compilado.htm) e [Decreto do comércio eletrônico](https://www.planalto.gov.br/ccivil_03/_ato2011-2014/2013/decreto/d7962.htm)
 - [LBI, art. 63](https://www.planalto.gov.br/ccivil_03/_ato2015-2018/2015/lei/l13146.htm) e [direitos autorais](https://www.planalto.gov.br/ccivil_03/leis/l9610.htm)
+
+## Alteração posterior • contas e turmas
+
+A análise anterior da versão estática não se aplica integralmente ao novo servidor. A aplicação agora usa autenticação da plataforma, formulários POST na própria origem, banco D1 e consulta de validade antes do download. A política de conexão admite a mesma origem. A aplicação armazena o ID do professor, código, estado de suspensão, validade, versão de alteração e apelidos de turmas. O e-mail autenticado é lido no servidor e o do administrador é configurado como segredo. As relações de alunos, fotografias e notas continuam locais.
+
+Testes automatizados com banco SQLite em memória e identidades simuladas cobrem autorização e isolamento. Validar login com professores convidados e a configuração de origem em homologação antes da abertura. Definir canal de direitos, retenção de contas e histórico financeiro antes de vender. A suspensão não apaga dados e a identificação de pagamento é manual.

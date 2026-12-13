@@ -81,6 +81,7 @@ for(const id of ['roster','photo']) $(id).onchange=async e=>{
   const token=++generation
   try{
     if(id==='roster'){
+      if($('roster').dataset.authorized!=='yes')throw Error()
       if(file.size>2000000) throw Error()
       const data=JSON.parse(await file.text())
       if(token!==generation)return
@@ -202,6 +203,13 @@ function buildRows(manual){
 $('back').onclick=()=>{if(!confirm('Refazer o recorte descarta as notas desta revisão. Continuar?'))return;$('setup').hidden=false;$('review').hidden=true;$('setup').focus()}
 $('save').onclick=async ()=>{
   const token=generation
+  if(!demo){
+    try{
+      const result=await fetch('/verificar'+location.search,{cache:'no-store',redirect:'error'})
+      if(!result.ok||await result.text()!=='ok')throw Error()
+    }catch{return alert('Não foi possível validar o acesso. Confira a sessão e a assinatura.')}
+    if(token!==generation)return
+  }
   const alunos=lines.map(l=>{
     const a={...turma.alunos[l.select.value]}
     l.cells.forEach((c,i)=>a['nota'+(i+1)]=parseGrade(c.input.value))

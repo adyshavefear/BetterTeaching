@@ -1,0 +1,14 @@
+CREATE TABLE IF NOT EXISTS teachers (
+  uid TEXT PRIMARY KEY NOT NULL,
+  code TEXT UNIQUE NOT NULL,
+  valid_until TEXT NOT NULL DEFAULT '',
+  suspended INTEGER NOT NULL DEFAULT 0,
+  version INTEGER NOT NULL DEFAULT 0
+);
+--> statement-breakpoint
+CREATE TABLE IF NOT EXISTS classes (
+  id TEXT PRIMARY KEY NOT NULL,
+  owner TEXT NOT NULL REFERENCES teachers(uid) ON DELETE CASCADE,
+  title TEXT NOT NULL,
+  UNIQUE(owner,title)
+);

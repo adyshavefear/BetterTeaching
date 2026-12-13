@@ -44,3 +44,21 @@ Execute `python -m unittest -v` e `node test_reader.js`. Não exigem acesso ao p
 Use apenas dados fictícios durante o piloto. Atualize o script Python junto com a interface. O novo arquivo de notas contém posições, valores e um resumo SHA-256 da chamada. O script anterior não lê esse formato. O novo script aceita também os arquivos legados. O resumo permite comparar chamadas, mas não autentica o autor e não anonimiza as notas. A lista de entrada ainda contém identificadores e nomes. Nunca publique esses arquivos. A revisão no terminal exibe nomes e notas. Evite gravações do terminal e compartilhamento de tela.
 
 A opção “Digitar sem foto” permite usar a lista importada sem conteúdo visual. Veja a [auditoria e pendências](AUDITORIA.md).
+
+## Contas e assinaturas • atualização de 13/12/2026
+
+A versão hospedada usa login ChatGPT e banco D1. A publicação permanece privada. O administrador é identificado no servidor pelo e-mail autenticado da conta proprietária, comparado à variável secreta ADMIN_EMAIL. Nunca grave o valor no Git. Não há senha própria do BetterTeaching.
+
+1. Acesse /entrar e continue para /conta. Cada professor cria um perfil e informa seu código ao administrador por um canal combinado. Não use o código como senha.
+2. Em /admin o proprietário pode confirmar manualmente o pagamento e adicionar um mês à validade atual ou à data de hoje, prevalecendo a mais recente. O último dia do mês limita a data. Acesso até o final do dia exibido em Brasília. A renovação remove suspensão. A reativação simples não estende a validade.
+3. Em /conta, adicione um apelido de turma e abra o diário. Para testar como administrador, crie seu perfil. O administrador tem acesso de teste sem pagamento. Arquivos continuam locais e precisam ser selecionados novamente. O título não comprova correspondência com a turma importada. Confirme no portal.
+4. O bloqueio vale para rotas hospedadas e verificações de exportação. Não revoga downloads, programa Python, código local ou sessões de terceiros. Não há integração financeira, emissão de nota fiscal ou conciliação automática.
+5. O site privado só permite o proprietário até que a política de acesso seja alterada. Não abra o acesso a alunos reais sem resolver as pendências da auditoria.
+
+A instrução anterior de abrir web/index.html diretamente serve apenas para demonstração visual. Para importar e exportar use a versão hospedada. As rotas do worker exigem que a infraestrutura valide e substitua os cabeçalhos de identidade. Não exponha esse worker diretamente com cabeçalhos fornecidos pelo cliente. O banco requer a migração em drizzle/ e o vínculo DB. Para executar os testes locais com Node 24, em uma cópia local crie .openai/hosting.json com o conteúdo {"d1":"DB","r2":null} e execute:
+
+```sh
+node scripts/build.mjs
+node scripts/validate-artifact.mjs
+node scripts/test.mjs
+```
