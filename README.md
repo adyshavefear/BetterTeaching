@@ -62,3 +62,31 @@ node scripts/build.mjs
 node scripts/validate-artifact.mjs
 node scripts/test.mjs
 ```
+
+## Painel de produtividade
+
+Abra /demonstracao para testar com dados fictícios ou escolha uma turma em /conta e clique em **Abrir painel**. O piloto ainda não deve ser usado com registros escolares reais.
+
+### Rotina de aula
+
+1. Em Arquivos, abra o JSON do assistente ou importe uma planilha salva em CSV UTF-8 com separador ponto e vírgula. Use as colunas Nome, B1, B2, B3 e B4. O modelo está no painel. O limite é de 150 alunos. A importação substitui a lista e a frequência. O JSON traz apenas os nomes.
+2. Em Notas e médias, adicione alunos e ajuste a meta. Os quatro bimestres têm o mesmo peso. A média parcial ignora campos vazios e considera zero. A meta de referência é 7. A projeção arredonda a média necessária nos períodos restantes para cima em décimos. Acima de 10 significa que só os períodos regulares não permitem alcançar a meta. Verifique as regras da instituição.
+3. Em Frequência, escolha a data, marque as faltas e preencha as presenças restantes. Há uma chamada por data. O indicador considera presenças divididas pelo total de marcações, excluindo pendências.
+4. Cadastre atividades e prazos em Agenda. Não são enviados avisos externos.
+5. Use Salvar cópia. Guarde o .bt e a senha em locais separados. Confira a restauração em outra aba da mesma turma antes de sair. Excluir a turma e recriá-la com o mesmo nome não restaura o identificador necessário à abertura da cópia. Para mudar de turma, exporte um CSV antes da exclusão. Esse arquivo inclui nomes e notas em texto aberto, sem frequência ou agenda.
+
+### Prova objetiva
+
+- Em Corrigir prova, digite o gabarito com até 20 letras de A a E. Prepare e imprima a folha sem respostas. A impressão usa o navegador, que também pode salvar em PDF.
+- Fotografe a folha plana e bem iluminada, com os quatro quadrados visíveis. Selecione a imagem e indique o centro dos quatro quadrados na ordem numérica. A projeção geométrica compensa parte da perspectiva. A comparação de pixels escuros depende de iluminação, resolução, alinhamento e preenchimento. Não usa modelos de IA.
+- Confira inclusive as respostas pré-selecionadas. Use o traço para questões em branco ou com dupla marcação sem ponto. Cada questão tem peso igual. O resultado equivale a dez vezes a fração de acertos, com uma casa decimal.
+- Na demonstração, use Testar com folha fictícia. Marque 9 e 10 com o traço e calcule a nota. O exemplo deve resultar em 7,0.
+- A transferência para o painel é opcional e substitui a nota inteira do bimestre escolhido. Não transfira dessa maneira se a prova for apenas uma parte da média. A cópia não guarda respostas individuais ou a foto.
+
+### Integração
+
+Se o valor bimestral corresponder a um dos três campos do portal, exporte as notas CSV. No diário da mesma turma abra a chamada JSON, escolha Trazer notas do painel por CSV e selecione o campo. A importação seletiva exige ordem e nomes coincidentes e rejeita homônimos. Revise cada linha e baixe o lote para o assistente Python. Nenhum desses passos dispensa a confirmação no portal.
+
+### Testes adicionais
+
+Execute `node scripts/grades-test.mjs` para verificar cálculos, leitura de CSV, transferência e duas folhas sintéticas. Valide fotos impressas, dispositivos móveis e a integração em homologação antes de uso efetivo.

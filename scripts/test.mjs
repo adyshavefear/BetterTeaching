@@ -16,6 +16,9 @@ async function check(user,path,status,data){
  return res.text()
 }
 await check('','/admin',401)
+await check('','/painel',401)
+assert.ok((await check('','/demonstracao',200)).includes('Matemática'))
+for(const path of ['/panel.css','/panel.mjs','/tools.mjs'])await check('',path,200)
 await check('','/entrar',200)
 await check('a','/admin',403)
 await check('a','/admin/alterar',403,{act:'renew'})
@@ -31,7 +34,7 @@ const id=db.prepare("SELECT id FROM classes WHERE owner='a'").get().id
 const {code}=db.prepare("SELECT code FROM teachers WHERE uid='a'").get()
 assert.ok((await check('owner','/admin',200)).includes(code))
 assert.ok(!(await check('b','/conta',200)).includes('Sala a'))
-for(const p of ['/diario','/verificar','/remover']){
+for(const p of ['/diario','/verificar','/remover','/painel']){
  await check('b',p+'?id='+id,404)
  await check('a',p+'?id='+id,200)
 }
@@ -39,8 +42,10 @@ await check('b','/remover?id='+id,404,{})
 await check('owner','/admin/alterar',303,{act:'pause',code,version:1})
 await check('a','/verificar?id='+id,403)
 await check('a','/diario?id='+id,403)
+await check('a','/painel?id='+id,403)
 await check('owner','/admin/alterar',303,{act:'resume',code,version:2})
 await check('a','/verificar?id='+id,200)
 db.exec("UPDATE teachers SET valid_until='2020-01-01'")
 await check('a','/diario?id='+id,403)
+await check('a','/painel?id='+id,403)
 console.log('OK: perfis, turmas isoladas, vencimento, suspensão, reativação e renovação duplicada')

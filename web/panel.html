@@ -1,0 +1,44 @@
+<!doctype html><html lang="pt-BR"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Painel da turma · BetterTeaching</title><link rel="stylesheet" href="/panel.css">
+<body data-class="CLASS_ID">
+<a class="skip" href="#workspace">Ir ao conteúdo</a>
+<header><a class="brand" href="/"><svg aria-hidden="true" width="34" height="34" viewBox="0 0 40 40" fill="#1958ef"><path d="M2 6Q12 5 19 11V36Q12 30 2 31ZM22 11Q29 5 38 6V31Q29 30 22 36Z"/><path d="M11 17l7 7L33 9" fill="none" stroke="white" stroke-width="3.5"/></svg>BetterTeaching</a>
+<a href="/conta">Minhas turmas</a><button id="theme">Modo escuro</button></header>
+<div class="layout"><aside><nav aria-label="Ferramentas da turma">
+<button data-page="overview">Resumo</button><button data-page="grades">Notas e médias</button><button data-page="attendance">Frequência</button><button data-page="exam">Corrigir prova</button><button data-page="agenda">Agenda</button><button data-page="files">Arquivos</button>
+<a id="diary" href="/conta">Caderno e SIGEDUC ↗</a></nav>
+<div class="notice">Piloto privado<br>Use dados fictícios. Salve uma cópia antes de sair.</div></aside>
+<main id="workspace" tabindex="-1">
+<div class="head"><div><small id="kind">ÁREA DO PROFESSOR</small><h1 id="title">CLASS_TITLE</h1></div><button class="primary" id="backup">Salvar cópia</button></div>
+<p id="status" role="status"></p>
+<section id="overview"><div id="metrics" class="metrics"></div>
+<div class="split"><article><h2>Média por bimestre</h2><div id="chart"></div><p>Escala de 0 a 10. Campos vazios ficam fora do cálculo.</p></article>
+<article><h2>Próximos compromissos</h2><div id="upcoming"></div><button data-page="agenda">Abrir agenda →</button></article></div>
+<article><div class="head"><h2>Alunos para acompanhar</h2><button data-page="grades">Ver notas →</button></div><div id="attention"></div></article>
+<button data-page="files">Abrir arquivos da turma</button></section>
+<section id="grades" hidden><article><div class="head"><h2>Notas por bimestre</h2><button id="report">Imprimir ou salvar PDF</button></div>
+<p>Quatro bimestres de mesmo peso. A última coluna mostra a média mínima nos períodos restantes, arredondada para cima em décimos.</p>
+<div class="actions"><label>Meta anual <input id="target" inputmode="decimal" value="7"></label><button id="apply">Aplicar meta</button></div>
+<div class="scroll" id="gradeTable"></div>
+<form id="add"><label>Aluno <input id="newName" maxlength="100" required autocomplete="off"></label><button class="primary">Adicionar aluno</button></form></article></section>
+<section id="attendance" hidden><article><h2>Chamada</h2>
+<div class="actions"><label>Data <input type="date" id="date"></label><button id="all">Preencher vazios com presença</button></div>
+<p>Uma chamada por data. A frequência considera apenas os registros marcados.</p><div id="roll"></div></article></section>
+<section id="agenda" hidden><article><h2>Agenda da turma</h2>
+<form id="schedule"><label>Atividade <input id="task" maxlength="90" required></label><label>Prazo <input type="date" id="due" required></label><button class="primary">Adicionar</button></form><div id="events"></div></article></section>
+<section id="files" hidden><article><h2>Arquivos da turma</h2><p>Os dados de trabalho ficam na memória da aba. A cópia com senha inclui notas, frequência e agenda. Não inclui fotos nem gabaritos. Sem a senha não há recuperação.</p>
+<div class="actions"><button id="saveFile">Salvar cópia com senha</button><label>Restaurar cópia <input id="restore" type="file" accept=".bt"></label></div>
+<h3>Lista de alunos e notas</h3><p>Abra uma chamada JSON do assistente ou um CSV UTF-8 separado por ponto e vírgula. A importação substitui a lista, as notas e a frequência. O CSV baixado não é criptografado. Para usar uma nota no SIGEDUC, exporte o CSV, abra o diário com a chamada JSON e escolha “Trazer notas do painel por CSV”.</p>
+<div class="actions"><label>Importar CSV ou JSON <input id="import" type="file" accept=".csv,.json"></label><button id="example">Baixar modelo CSV</button><button id="export">Exportar notas CSV</button><button id="wipe">Limpar painel local</button></div></article></section>
+<section id="exam" hidden><article><h2>Correção por marcações</h2>
+<p>Imprima uma folha por aluno. Preencha um círculo por questão com caneta escura. A foto deve incluir os quatro quadrados pretos. Use uma folha plana e boa iluminação.</p>
+<div class="actions"><label>Gabarito de 1 a 20 questões, de A até E <input id="key" maxlength="40" placeholder="ABCDE"></label><button id="prepare" class="primary">Preparar prova</button><button id="try">Testar com folha fictícia</button></div>
+<div id="prepared" hidden><div class="actions"><button id="print">Imprimir folha em branco</button><label>Abrir foto <input type="file" id="image" accept="image/png,image/jpeg,image/webp"></label></div>
+<p id="guide" role="status"></p><button id="reframe" hidden>Marcar cantos novamente</button>
+<div class="split"><canvas id="photo" hidden role="img" aria-label="Folha fotografada. A alternativa à seleção de cantos é digitar as respostas ao lado."></canvas><div><h3>Revisar respostas</h3><p>Confira cada questão. “?” exige revisão. Selecione “–” para branco ou dupla marcação sem ponto.</p><div id="answers"></div></div></div>
+<button id="calculate">Calcular nota</button><div id="result" role="status"></div>
+<div id="transfer" hidden><div class="actions"><label>Aluno <select id="student"></select></label><label>Bimestre <select id="term"><option>1</option><option>2</option><option>3</option><option>4</option></select></label><button class="primary" id="record">Usar como nota do bimestre</button></div></div></div></article></section>
+</main></div>
+<dialog id="vault"><form id="unlock"><h2 id="vaultTitle">Salvar cópia</h2><label>Senha com pelo menos 12 caracteres <input id="password" type="password" minlength="12" required autocomplete="off"></label><p id="warning" role="alert"></p><button class="primary">Continuar</button><button type="button" id="cancel">Cancelar</button></form></dialog>
+<canvas id="sheet" hidden width="1200" height="1650"></canvas>
+<script type="module" src="/panel.mjs"></script></body></html>

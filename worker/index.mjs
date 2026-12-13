@@ -28,7 +28,9 @@ async function handle(req,env){
   const nav='<header><a class="logo" href="/">BetterTeaching</a><nav>'+(signed?'<a href="/conta">Minhas turmas</a>'+(admin?'<a href="/admin">Administração</a>':'')+'<a target="_top" href="'+signOut+'">Sair</a>':'<a href="/entrar">Entrar</a>')+'</nav></header>'
   const page=(title,body,status=200)=>send('<!doctype html><html lang="pt-BR"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>'+title+' · BetterTeaching</title><link rel="stylesheet" href="/style.css">'+nav+'<main class="account"><small>BetterTeaching · Piloto privado</small><h1>'+title+'</h1>'+body+'</main><footer><a href="/#privacidade">Privacidade</a> · <a href="/#termos">Termos</a></footer></html>',status)
   const error=(message,status=400)=>page('Não foi possível continuar','<p>'+message+'</p><a class="btn" href="/conta">Voltar à conta</a>',status)
-  if(!post&&['/style.css','/reader.js','/app.js'].includes(path))return send(assets[path.slice(1)],200,path.endsWith('css')?'text/css':'text/javascript')
+  const panel=(id,title)=>send(assets['panel.html'].replace('CLASS_ID',id).replace('CLASS_TITLE',()=>esc(title)))
+  if(!post&&path==='/demonstracao')return panel('demo','Matemática · 8º A')
+  if(!post&&['/panel.css','/panel.mjs','/tools.mjs','/style.css','/reader.js','/app.js'].includes(path))return send(assets[path.slice(1)],200,path.endsWith('css')?'text/css':'text/javascript')
   if(!post&&path==='/')return send(assets['index.html'].replace('id="roster"','id="roster" disabled').replace('<label class="btn">Abrir lista','<label hidden class="btn">Abrir lista'))
   if(!post&&path==='/entrar')return page('Entrar no diário','<p>Use sua conta pessoal do ChatGPT. O BetterTeaching não recebe sua senha. Cada professor acessa apenas as próprias turmas.</p><a class="btn" target="_top" href="'+(signed?'/conta':signIn)+'">'+(signed?'Continuar para minhas turmas':'Entrar com ChatGPT')+'</a><p>Após o primeiro acesso, informe seu código ao administrador para a ativação manual.</p>')
   if(!signed)return path==='/conta'&&!post?redirect('/entrar'):send('Login necessário',401)
@@ -59,7 +61,7 @@ async function handle(req,env){
     info+=admin?'<p>Administrador · acesso de teste</p>':'<p>Código da conta <b>'+t.code+'</b> · '+state(t)+' · '+date(t.valid_until)+'</p>'
     if(!allowed)return page('Minha assinatura',info+'<p>Informe o código ao administrador pelo canal combinado para confirmar o pagamento. Acesso ao diário indisponível.</p>')
     const {results}=await sql('SELECT id,title FROM classes WHERE owner=? ORDER BY title',uid).all()
-    return page('Minhas turmas',info+'<p>Salve apenas um apelido, como 8º A · Matemática. A chamada e as notas devem ser abertas no seu dispositivo em cada sessão.</p><form method="post" action="/turmas"><label>Nome da turma <input required maxlength="60" name="title" autocomplete="off"></label> <button>Adicionar turma</button></form>'+results.map(c=>'<article><h3>'+esc(c.title)+'</h3><a class="btn" href="/diario?id='+c.id+'#mesa">Abrir diário</a> <a href="/remover?id='+c.id+'">Remover turma</a></article>').join(''))
+    return page('Minhas turmas',info+'<a href="/demonstracao">Experimentar o painel com uma turma fictícia →</a>'+'<p>Salve apenas um apelido, como 8º A · Matemática. A chamada e as notas devem ser abertas no seu dispositivo em cada sessão.</p><form method="post" action="/turmas"><label>Nome da turma <input required maxlength="60" name="title" autocomplete="off"></label> <button>Adicionar turma</button></form>'+results.map(c=>'<article><h3>'+esc(c.title)+'</h3><a class="btn" href="/painel?id='+c.id+'">Abrir painel</a> <a href="/diario?id='+c.id+'#mesa">Caderno</a> <a href="/remover?id='+c.id+'">Remover turma</a></article>').join(''))
   }
   if(!allowed||!t)return error('Assinatura indisponível ou perfil não criado.',403)
   if(post&&path==='/turmas'){
@@ -76,8 +78,9 @@ async function handle(req,env){
     await sql('DELETE FROM classes WHERE owner=? AND id=?',uid,id).run()
     return redirect('/conta')
   }
+  if(!post&&path==='/painel')return panel(id,c.title)
   if(!post&&path==='/verificar')return send('ok',200,'text/plain')
-  if(!post&&path==='/diario')return send(assets['index.html'].replace(/<header>.*?<\/header>/s,nav).replace('Diário de notas</h2>',esc(c.title)+'</h2><a href="/conta">Voltar às turmas</a>').replace('id="roster"','id="roster" data-authorized="yes"'))
+  if(!post&&path==='/diario')return send(assets['index.html'].replace(/<header>.*?<\/header>/s,nav).replace('Diário de notas</h2>',()=>esc(c.title)+'</h2><a href="/painel?id='+id+'">Voltar ao painel</a>').replace('id="roster"','id="roster" data-authorized="yes"'))
   return send('Página não encontrada',404)
 }
 export default {async fetch(req,env){
