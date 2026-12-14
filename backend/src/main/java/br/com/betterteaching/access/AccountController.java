@@ -3,7 +3,7 @@ package br.com.betterteaching.access;
 import java.nio.charset.StandardCharsets;
 import java.security.Principal;
 import java.time.LocalDate;
-import java.time.ZoneId;
+import br.com.betterteaching.access.AccountService.Account;
 import java.util.*;
 import org.springframework.dao.DuplicateKeyException;
 import org.springframework.http.HttpStatus;
@@ -17,45 +17,28 @@ import org.springframework.web.server.ResponseStatusException;
 @RestController
 @RequestMapping("/api/v1")
 class AccountController {
+    private final AccountService service;
     private final JdbcTemplate db;
     private final BCryptPasswordEncoder encoder;
 
-    AccountController(JdbcTemplate db, BCryptPasswordEncoder encoder) {
+    AccountController(JdbcTemplate db, BCryptPasswordEncoder encoder, AccountService service) {
+        this.service = service;
         this.db = db;
         this.encoder = encoder;
     }
 
-    record Account(long id, String login, String perfil, LocalDate validade, boolean suspensa, long versao) {
-        public boolean isAtiva() {
-            return !suspensa && validade != null && !validade.isBefore(LocalDate.now(ZoneId.of("America/Sao_Paulo")));
-        }
-    }
     record Teacher(String login, String senha, LocalDate validade) {}
     record Subscription(LocalDate validade, boolean suspensa, long versao) {}
-    record Classroom(String nome, int ano) {}
+    record Classroom(String nome, int ano, String codigo) {}
 
     @GetMapping("/csrf")
     Map<String,String> csrf(CsrfToken token) { return Map.of("token",token.getToken()); }
 
-    private List<Account> accounts(String condition,Object... params) {
-        return db.query("""
-            SELECT u.ID_USUARIO,u.CD_EXTERNO,u.FL_PERFIL,a.DT_VALIDADE,a.FL_SUSPENSA,a.NU_VERSAO
-            FROM TB_BT_USUARIO u LEFT JOIN TB_BT_ASSINATURA a ON u.ID_USUARIO=a.ID_USUARIO
-            WHERE u.NM_PROVEDOR='local' AND
-            """ + condition + " ORDER BY u.CD_EXTERNO", (rs,i) -> new Account(
-                rs.getLong(1),rs.getString(2),rs.getString(3),
-                rs.getDate(4)==null ? null : rs.getDate(4).toLocalDate(),
-                "S".equals(rs.getString(5)),rs.getLong(6)),params);
-    }
-
     @GetMapping("/conta")
-    Account current(Principal principal) {
-        return accounts("u.CD_EXTERNO=?",principal.getName()).stream().findFirst()
-            .orElseThrow(() -> new ResponseStatusException(HttpStatus.UNAUTHORIZED));
-    }
+    Account current(Principal principal) { return service.current(principal); }
 
     @GetMapping("/admin/professores")
-    List<Account> teachers() { return accounts("u.FL_PERFIL='PROFESSOR'"); }
+    List<Account> teachers() { return service.accounts("u.FL_PERFIL='PROFESSOR'"); }
 
     @ExceptionHandler(DuplicateKeyException.class)
     @ResponseStatus(HttpStatus.CONFLICT)
@@ -88,22 +71,16 @@ class AccountController {
         if (changed!=1) throw new ResponseStatusException(HttpStatus.CONFLICT);
     }
 
-    private long owner(Principal principal) {
-        Account user=current(principal);
-        if (!user.isAtiva() || !"PROFESSOR".equals(user.perfil())) throw new ResponseStatusException(HttpStatus.FORBIDDEN);
-        return user.id();
-    }
-
     @GetMapping("/turmas")
     List<Classroom> classes(Principal principal) {
-        return db.query("SELECT NM_TURMA,NU_ANO FROM TB_BT_TURMA WHERE ID_USUARIO=? ORDER BY NU_ANO DESC,NM_TURMA",
-            (rs,i)->new Classroom(rs.getString(1),rs.getInt(2)),owner(principal));
+        return db.query("SELECT NM_TURMA,NU_ANO,CD_ORIGEM FROM TB_BT_TURMA WHERE ID_USUARIO=? ORDER BY NU_ANO DESC,NM_TURMA",
+            (rs,i)->new Classroom(rs.getString(1),rs.getInt(2),rs.getString(3)),service.owner(principal));
     }
 
     @PostMapping("/turmas")
     @ResponseStatus(HttpStatus.CREATED)
     void add(Principal principal,@RequestBody Classroom turma) {
-        long id=owner(principal);
+        long id=service.owner(principal);
         if (turma.nome()==null || turma.nome().isBlank() || turma.nome().length()>60 || turma.ano()<1900 || turma.ano()>9999)
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST);
         db.update("INSERT INTO TB_BT_TURMA (ID_USUARIO,CD_ORIGEM,NM_TURMA,NU_ANO) VALUES (?,?,?,?)",

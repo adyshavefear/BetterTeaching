@@ -18,8 +18,10 @@ api:
 web:
 	npm --prefix frontend run dev
 
+CHECK_SQL ?= infra/oracle/verify.sql
+
 oracle-check:
-	$(COMPOSE) exec -T oracle sh -c '{ echo "whenever sqlerror exit failure"; echo "connect $$APP_USER/$$APP_USER_PASSWORD@//localhost:1521/FREEPDB1"; cat; } | sqlplus -s -L /nolog' < infra/oracle/verify.sql
+	$(COMPOSE) exec -T oracle sh -c '{ echo "whenever sqlerror exit failure"; echo "connect $$APP_USER/$$APP_USER_PASSWORD@//localhost:1521/FREEPDB1"; cat; } | sqlplus -s -L /nolog' < $(CHECK_SQL)
 	curl -fsS http://127.0.0.1:8080/api/v1/status
 
 stop:

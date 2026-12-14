@@ -24,6 +24,11 @@ jobs:
         run: |
           curl -fsS http://127.0.0.1:8080/ | grep -q BetterTeaching
           python3 infra/oracle/smoke.py
+      - name: Recriar contêineres mantendo o volume de teste
+        run: |
+          docker compose --env-file infra/oracle/.env down
+          make up
+          make oracle-check CHECK_SQL=infra/oracle/check-persistence.sql
       - name: Diagnóstico da aplicação
         if: failure()
         run: docker compose --env-file infra/oracle/.env logs --tail 100 app

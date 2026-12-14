@@ -1,0 +1,19 @@
+WHENEVER SQLERROR EXIT FAILURE
+DECLARE
+    n NUMBER;
+BEGIN
+    SELECT COUNT(*) INTO n
+      FROM TB_BT_USUARIO u
+      JOIN TB_BT_TURMA t ON t.ID_USUARIO=u.ID_USUARIO
+      JOIN TB_BT_MATRICULA m ON m.ID_TURMA=t.ID_TURMA
+      JOIN TB_BT_NOTA a ON a.ID_MATRICULA=m.ID_MATRICULA
+      JOIN TB_BT_FREQUENCIA f ON f.ID_MATRICULA=m.ID_MATRICULA
+     WHERE u.CD_EXTERNO='teste' AND m.CD_ALUNO='A01'
+       AND a.VL_NOTA=0 AND f.FL_PRESENCA='P' AND f.DT_AULA=DATE '2026-02-10';
+    IF n <> 1 THEN
+        RAISE_APPLICATION_ERROR(-20002, 'Dados ficticios ausentes apos recriar containers');
+    END IF;
+END;
+/
+PROMPT Dados persistidos no volume apos recriar os containers.
+EXIT SUCCESS

@@ -1,7 +1,8 @@
+import Diary from "./Diary"
 import {useEffect,useState,type FormEvent,type ReactNode} from 'react'
 
 type Account={login:string,id:number,perfil:string,validade:string,suspensa:boolean,ativa:boolean,versao:number}
-type Class={nome:string,ano:number}
+type Class={nome:string,ano:number,codigo:string}
 const teachers='/admin/professores'
 
 async function request(path:string, data?:object,method='POST'){
@@ -27,6 +28,7 @@ async function requestToken(){
 }
 
 export default function Portal({simulator}:{simulator:ReactNode}){
+  const [selected,setSelected]=useState<Class|null>(null)
   const [account,setAccount]=useState<Account|null>(null)
   const [users,setUsers]=useState<Account[]>([])
   const [classes,setClasses]=useState<Class[]>([])
@@ -36,7 +38,7 @@ export default function Portal({simulator}:{simulator:ReactNode}){
   const admin=account?.perfil==='ADMIN'
 
   async function refresh(){
-    setUsers([]);setClasses([])
+    setUsers([]);setClasses([]);setSelected(null)
     const user=await request('/conta')
     setAccount(user)
     if(user?.perfil==='ADMIN')setUsers(await request(teachers))
@@ -82,7 +84,7 @@ export default function Portal({simulator}:{simulator:ReactNode}){
       <div role="status">{notice || (busy?'Aguarde…':'')}</div>
       {showSimulator?simulator:<>
         <small>{account?account.login.toUpperCase():'ÁREA RESTRITA'}</small>
-        <h1>{!account?'Acesse seu diário':admin?'Professores':'Minhas turmas'}</h1>
+        <h1>{!account?'Acesse seu diário':admin?'Professores':selected?.nome??'Minhas turmas'}</h1>
         {!account?<form onSubmit={submit} className="login">
           <label>Usuário<input required name="username" autoComplete="username" maxLength={40}/></label>
           <label>Senha<input required name="password" type="password" autoComplete="current-password"/></label>
@@ -109,7 +111,8 @@ export default function Portal({simulator}:{simulator:ReactNode}){
               <button disabled={busy}>Salvar assinatura</button>
             </fieldset>
           </form>)}
-        </>:!account.ativa?<p>Assinatura {account.suspensa?'suspensa':'vencida'}. Procure o administrador para liberar o acesso.</p>:<>
+        </>:!account.ativa?<p>Assinatura {account.suspensa?'suspensa':'vencida'}. Procure o administrador para liberar o acesso.</p>:selected?<><button onClick={()=>setSelected(null)}>Voltar às turmas</button>
+          <Diary code={selected.codigo} request={request}/></>:<>
           <p>Assinatura válida até {account.validade.split('-').reverse().join('/')}</p>
           <form onSubmit={submit}>
             <div className="inputs">
@@ -118,7 +121,7 @@ export default function Portal({simulator}:{simulator:ReactNode}){
             </div>
             <button disabled={busy}>Criar turma</button>
           </form>
-          {classes.length===0?<p>Nenhuma turma cadastrada.</p>:<ul>{classes.map(c=><li key={c.ano+'-'+c.nome}>{c.nome} · {c.ano}</li>)}</ul>}
+          {classes.length===0?<p>Nenhuma turma cadastrada.</p>:<ul>{classes.map(c=><li key={c.codigo}><button className="link" onClick={()=>{setNotice('');setSelected(c)}}>{c.nome} · {c.ano}</button></li>)}</ul>}
         </>}
         <footer>Ambiente de desenvolvimento · Use apenas dados fictícios.</footer>
       </>}

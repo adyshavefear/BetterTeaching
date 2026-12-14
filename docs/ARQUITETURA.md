@@ -1,20 +1,53 @@
 # BetterTeaching · Etapa 2
 
-A branch develop reúne a próxima aplicação e preserva o piloto. Os dois ambientes têm bancos independentes. Nenhum dado do piloto é copiado automaticamente.
+A branch develop preserva o piloto. Os bancos são independentes e não existe importação automática. O ambiente Docker é para desenvolvimento local com dados fictícios.
 
-## Ambiente local
+## Início rápido em Docker
 
-Use Linux com Make, Python 3.10+, JDK 21 completo, Maven 3.9, Node 24 com npm, curl e Docker com Compose v2 e suporte a --wait. Reserve as portas locais 1521, 8080 e 5173.
+Use Docker Engine com Compose v2 e suporte a --wait, Python 3.10+, GNU Make e curl. Reserve as portas locais 1521 e 8080. A primeira instalação requer internet para baixar as imagens e dependências. Confira se o serviço Docker está acessível com `docker info` e `docker compose version`.
 
-1. Rode `make prepare` na raiz. Instala os pacotes pelo lockfile e gera duas senhas aleatórias em `infra/oracle/.env` com permissão 600. Repetir mantém os valores. Preserve esse arquivo enquanto usar o volume.
-2. Rode `make test`. O Maven compila a API e executa a migração e os testes em H2 no modo Oracle. O npm verifica TypeScript e empacota a interface. Esse comando dispensa Docker.
-3. Rode `make db`. O Compose baixa a [imagem comunitária do Oracle Free](https://github.com/gvenzl/oci-oracle-free) e aguarda o serviço FREEPDB1. O usuário BT_APP e as senhas são definidos na primeira inicialização do volume. Não substitua as senhas apenas editando o arquivo.
-4. Rode `make api` e deixe o processo aberto. O Flyway executa V1 no esquema BT_APP. Evite definir BT_DB_URL, BT_DB_USER ou senhas no shell para não substituir o destino local. Use somente um esquema de desenvolvimento.
-5. Em outro terminal, rode `make oracle-check`. A consulta SQL verifica as seis tabelas no contêiner e o curl consulta a API. Espere a mensagem de sucesso e o campo ready igual a true.
-6. Rode `make web` e abra [a interface](http://127.0.0.1:5173). Com 6, 7, 8 e o último bimestre vazio, uma meta de 7 exige 7.
-7. Interrompa cada servidor com Ctrl+C e rode `make stop`. O volume permanece.
+1. Na raiz do repositório, execute `make up`. O comando gera senhas aleatórias, compila React e Java em etapas separadas, executa os testes, inicia o Oracle e aguarda o serviço FREEPDB1. O Flyway aplica V1 e V2 no esquema BT_APP.
+2. Aguarde a verificação das tabelas e da API. Abra [o painel](http://127.0.0.1:8080).
+3. Entre como **admin** com a senha da chave BT_ADMIN_PASSWORD em `infra/oracle/.env`. Leia esse valor apenas em um terminal privado. Nunca envie esse arquivo ao GitHub, a um atendimento ou a outro usuário.
+4. Crie um professor fictício com validade igual ou posterior ao dia atual. Saia e entre com a nova conta. Crie uma turma e confira se ela aparece na lista.
+5. Em outra sessão do navegador, entre como administrador, marque **Suspender acesso** e salve. A próxima requisição do professor às turmas deve ser impedida. Reative desmarcando a suspensão e ajustando a data de validade.
+6. Rode `make stop` para parar a aplicação e o banco. Execute `make up` novamente para retomar. O volume oracle_data preserva os dados. Não remova o volume nem as credenciais locais se quiser preservar o acesso.
 
-Para diagnosticar a inicialização, use `docker compose --env-file infra/oracle/.env logs --tail 50 oracle`. Não compartilhe credenciais ou dados escolares. Em caso de erro de migração inspecione o esquema antes de tentar novamente. Versione novas alterações em V2 e seguintes, preservando migrações aplicadas.
+O arquivo de credenciais tem permissão 600 e é ignorado pelo Git e pelo contexto de construção. As senhas do banco são definidas na primeira inicialização do volume. A senha administrativa cria o primeiro administrador quando ainda não existe um. Alterar o arquivo depois disso não redefine as senhas já cadastradas. Evite exportar variáveis BT_* no shell, pois podem substituir os valores locais.
+
+### Diagnóstico
+
+```bash
+docker compose --env-file infra/oracle/.env ps
+docker compose --env-file infra/oracle/.env logs --tail 80 app
+docker compose --env-file infra/oracle/.env logs --tail 50 oracle
+make oracle-check
+```
+
+A verificação consulta as seis tabelas, a coluna DS_HASH e o endpoint de disponibilidade. Não compartilhe logs com credenciais ou dados escolares. Em caso de erro de migração, inspecione o esquema antes de tentar novamente. Crie V3 e seguintes para ajustes futuros. O fluxo do GitHub Actions usa um banco isolado e descarta o volume ao terminar. Ele não hospeda a aplicação.
+
+## Desenvolvimento com recarga da interface
+
+Para executar a API e a interface fora dos contêineres, instale também JDK 21 completo, Maven 3.9 e Node 24 com npm. Interrompa a aplicação Docker com `make stop` antes de ocupar a mesma porta.
+
+1. Rode `make prepare` para preparar as credenciais e instalar as dependências do frontend.
+2. Rode `make test` para executar os testes em H2 no modo Oracle e verificar TypeScript e Vite.
+3. Rode `make db` para iniciar apenas o Oracle Free com a [imagem comunitária](https://github.com/gvenzl/oci-oracle-free).
+4. Use `make api` e, em outro terminal, `make web`. Acesse [a interface em desenvolvimento](http://127.0.0.1:5173). Ao terminar, interrompa os servidores e rode `make stop`.
+
+## Acesso e assinatura
+
+O Spring Security autentica usuários locais com BCrypt e sessão de 30 minutos de inatividade. A interface consulta GET /api/v1/csrf antes de enviar o formulário de login, o logout ou uma alteração. O identificador de sessão usa cookie HttpOnly e SameSite=Lax. O simulador público não usa a conta nem altera registros.
+
+| Rota em /api/v1 | Acesso | Função |
+| --- | --- | --- |
+| POST /login e /logout | Com token CSRF | Abrir e encerrar sessão |
+| GET /conta | Autenticado | Consultar perfil e situação |
+| GET e POST /admin/professores | Administrador | Listar e criar contas |
+| PUT /admin/professores/{id} | Administrador | Alterar validade ou suspensão com controle de versão |
+| GET e POST /turmas | Professor ativo | Listar e criar turmas do próprio usuário |
+
+A validade inclui o dia informado no horário de São Paulo. A API verifica a assinatura a cada acesso às turmas. Um professor suspenso pode entrar para consultar a situação da conta. A suspensão preserva os dados e não apaga o conteúdo já carregado no navegador. O controle é manual, sem processamento de pagamentos.
 
 ## Componentes e limites
 
@@ -38,4 +71,19 @@ A frequência diária e os quatro bimestres são hipóteses iniciais. A simulaç
 
 ## Antes de usar dados reais
 
-Implementar autenticação, autorização por professor em todas as consultas e escritas, controle de assinatura no servidor, testes de isolamento entre contas e rotinas de exclusão e restauração. Separar a conta de migração da conta de execução em produção. Validar a migração em Oracle e ensaiar a importação com dados fictícios antes de qualquer transição. A versão local não possui login nem rotas de cadastro e não deve ser exposta na internet.
+Antes de liberar o produto, implementar troca e recuperação de senha, proteção contra tentativas excessivas de login, HTTPS, fluxo de exclusão e retenção, auditoria, backup e restauração. Separar as contas de migração e de execução. Validar o tratamento de dados escolares e o modelo de assinatura antes de importar turmas.
+
+## Diário do professor
+
+Abra a turma pelo nome. Para a matrícula, use o número da chamada e um código fictício único na turma. A lista é ordenada pelo número, mesmo que as matrículas sejam inseridas fora de ordem. Escolha bimestre e avaliação para registrar a nota. Escolha a data da aula para a frequência. Os dois botões salvam separadamente. Salve as alterações antes de trocar filtros ou sair da página. Ausência de lançamento e nota zero são situações distintas.
+
+A API resolve a turma pelo código e pelo professor da sessão. O aluno é localizado pela chamada dentro da turma. Todas as rotas abaixo têm o prefixo /api/v1/turmas/{codigo}.
+
+| Rota | Função |
+| --- | --- |
+| POST /alunos | Matricular código de aluno e número de chamada |
+| GET /diario | Consultar chamada, nota e presença com bimestre, avaliacao e data |
+| PUT /notas | Gravar uma nota da chamada em um bimestre e avaliação |
+| PUT /frequencia | Gravar presença ou falta da chamada em uma data |
+
+Os lançamentos são manuais e podem ser corrigidos. Ainda não há histórico de edições, importação de fotos nesta interface ou envio ao portal escolar. O simulador é independente do diário.

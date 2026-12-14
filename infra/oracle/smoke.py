@@ -46,11 +46,26 @@ admin = Client("admin", credentials["BT_ADMIN_PASSWORD"])
 admin.call("admin/professores", {"login": "teste", "senha": password, "validade": "2099-12-31"}, expected=201)
 teacher = Client("teste", password)
 teacher.call("turmas", {"nome": "Teste", "ano": 2026}, expected=201)
-assert teacher.call("turmas") == [{"nome": "Teste", "ano": 2026}]
+turma = teacher.call("turmas")[0]
+assert turma["nome"] == "Teste" and turma["ano"] == 2026
+prefix = "turmas/" + turma["codigo"]
+teacher.call(prefix + "/alunos", {"chamada": 1, "aluno": "A01"}, expected=201)
+exam = "?bimestre=1&avaliacao=1"
+date = "data=2026-02-10"
+teacher.call(prefix + "/notas" + exam, {"chamada": 1, "nota": 0}, "PUT", 204)
+teacher.call(prefix + "/frequencia?" + date, {"chamada": 1, "presenca": "P"}, "PUT", 204)
+page = prefix + "/diario" + exam + "&" + date
+assert teacher.call(page) == [{"chamada": 1, "aluno": "A01", "nota": 0, "presenca": "P"}]
+admin.call("admin/professores", {"login": "outro", "senha": password, "validade": "2099-12-31"}, expected=201)
+other = Client("outro", password)
+other.call(page, expected=404)
+other.call(prefix + "/notas" + exam, {"chamada": 1, "nota": 8}, "PUT", 404)
+assert teacher.call(page)[0]["nota"] == 0
 account = teacher.call("conta")
 assert account["ativa"]
 admin.call("admin/professores/" + str(account["id"]), {
     "suspensa": True, "validade": "2099-12-31", "versao": account["versao"]
 }, "PUT", 204)
 teacher.call("turmas", expected=403)
-print("Login, cadastro, turma e suspensão na sessão ativa verificados.")
+teacher.call(page, expected=403)
+print("Acesso, matrícula, nota, frequência, isolamento e suspensão verificados.")

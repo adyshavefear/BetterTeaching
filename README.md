@@ -1,19 +1,18 @@
 # BetterTeaching
 
-## Etapa 2 · Desenvolvimento local
+## Etapa 2 · Aplicação local com Oracle Free
 
-Java 21 com Spring Boot, React com TypeScript e Oracle Database Free. A primeira entrega inclui o simulador de médias e a estrutura do banco. Use dados fictícios.
-
-Veja os [pré-requisitos, arquitetura e verificações](docs/ARQUITETURA.md).
+Em Linux com Docker Compose v2, Make, Python 3 e curl, rode na raiz do repositório
 
 ```bash
-make prepare
-make test
-make db
-make api
+make up
 ```
 
-Em outro terminal, na mesma pasta, execute `make oracle-check` e depois `make web`. Abra [o simulador](http://127.0.0.1:5173).
+Abra [BetterTeaching](http://127.0.0.1:8080). Entre como **admin** com a senha gerada em `infra/oracle/.env` na chave `BT_ADMIN_PASSWORD`. Mantenha o arquivo privado. Para parar os dois serviços preservando o banco, use `make stop`.
+
+A aplicação permite cadastrar professores, controlar a validade e a suspensão das assinaturas, cadastrar turmas e matrículas por professor, lançar notas, registrar frequência e simular médias. Use apenas dados fictícios.
+
+Veja o [guia de instalação, arquitetura e verificação](docs/ARQUITETURA.md) e as [execuções do teste de integração](https://github.com/adyshavefear/BetterTeaching/actions/workflows/oracle.yml).
 
 ## Piloto · Python e navegador
 
