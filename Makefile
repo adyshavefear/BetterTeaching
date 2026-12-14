@@ -1,0 +1,26 @@
+COMPOSE = docker compose --env-file infra/oracle/.env
+.PHONY: prepare test db api web oracle-check stop
+
+prepare:
+	python3 infra/oracle/prepare.py
+	npm --prefix frontend ci --no-audit --no-fund
+
+test:
+	mvn -f backend/pom.xml clean verify
+	npm --prefix frontend run build
+
+db:
+	$(COMPOSE) up -d --wait oracle
+
+api:
+	@export BT_DB_PASSWORD="$$(sed -n 's/^BT_DB_PASSWORD=//p' infra/oracle/.env)" && test -n "$$BT_DB_PASSWORD" && mvn -f backend/pom.xml spring-boot:run
+
+web:
+	npm --prefix frontend run dev
+
+oracle-check:
+	$(COMPOSE) exec -T oracle sh -c '{ echo "whenever sqlerror exit failure"; echo "connect $$APP_USER/$$APP_USER_PASSWORD@//localhost:1521/FREEPDB1"; cat; } | sqlplus -s -L /nolog' < infra/oracle/verify.sql
+	curl -fsS http://127.0.0.1:8080/api/v1/status
+
+stop:
+	$(COMPOSE) stop oracle

@@ -1,0 +1,21 @@
+*{box-sizing:border-box}
+body{margin:0;min-height:100vh;font:16px/1.6 system-ui,sans-serif;color:#14294d;background:linear-gradient(#c5e5ff,#f9fcff 82%)}
+header,main{width:min(92%,900px);margin:auto}
+header{display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;padding:28px 0}
+header strong{font-size:23px;letter-spacing:-1px}
+header span{font-size:14px}
+main{padding:clamp(36px,9vh,108px) 0}
+small{color:#124296;font-weight:700;letter-spacing:1px}
+h1{font-size:clamp(36px,6vw,67px);line-height:1.08;letter-spacing:-.06em;margin:18px 0}
+p,footer{max-width:620px;color:#405370}
+form,section{padding:clamp(18px,4vw,36px);background:white;border:1px solid #d8e5f4;border-radius:22px;box-shadow:0 16px 48px #193b780e;margin:24px 0}
+fieldset{border:0;padding:0;min-width:0}
+legend{font-size:20px;font-weight:700}
+.inputs,section{display:grid;grid-template-columns:repeat(auto-fit,minmax(118px,1fr));gap:16px}
+.inputs{margin:22px 0}
+label{font-size:14px;font-weight:600}
+input{display:block;margin-top:6px;width:100%;padding:12px;font:inherit;font-size:19px;border:1px solid #758ba9;border-radius:9px}
+button{font:inherit;font-weight:bold;padding:13px 24px;color:white;background:#1046bd;border:0;border-radius:28px;cursor:pointer}
+:focus-visible{outline:3px solid #183e79;outline-offset:3px}
+section b{display:block;font-size:31px;color:#123eab}
+footer{font-size:14px}

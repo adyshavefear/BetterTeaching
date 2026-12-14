@@ -1,0 +1,15 @@
+WHENEVER OSERROR EXIT FAILURE
+WHENEVER SQLERROR EXIT FAILURE
+DECLARE
+    n NUMBER;
+BEGIN
+    SELECT COUNT(*) INTO n FROM user_tables
+     WHERE table_name IN ('TB_BT_USUARIO','TB_BT_ASSINATURA','TB_BT_TURMA',
+                          'TB_BT_MATRICULA','TB_BT_NOTA','TB_BT_FREQUENCIA');
+    IF n <> 6 THEN
+        RAISE_APPLICATION_ERROR(-20001, 'Estrutura V1 incompleta');
+    END IF;
+END;
+/
+PROMPT Estrutura V1 verificada.
+EXIT SUCCESS

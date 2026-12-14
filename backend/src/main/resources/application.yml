@@ -1,0 +1,23 @@
+server:
+  address: 127.0.0.1
+  port: 8080
+  error:
+    include-message: never
+    include-stacktrace: never
+spring:
+  application:
+    name: betterteaching
+  datasource:
+    url: ${BT_DB_URL:jdbc:oracle:thin:@//127.0.0.1:1521/FREEPDB1}
+    username: ${BT_DB_USER:BT_APP}
+    password: ${BT_DB_PASSWORD}
+    hikari:
+      maximum-pool-size: 4
+      minimum-idle: 1
+      connection-timeout: 10000
+  flyway:
+    clean-disabled: true
+    validate-on-migrate: true
+  jackson:
+    deserialization:
+      fail-on-unknown-properties: true

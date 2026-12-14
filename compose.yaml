@@ -1,0 +1,20 @@
+name: betterteaching-dev
+services:
+  oracle:
+    image: gvenzl/oracle-free:23-slim
+    environment:
+      ORACLE_PASSWORD: ${BT_ORACLE_PASSWORD:?Execute make prepare}
+      APP_USER: BT_APP
+      APP_USER_PASSWORD: ${BT_DB_PASSWORD:?Execute make prepare}
+    ports:
+      - "127.0.0.1:1521:1521"
+    volumes:
+      - oracle_data:/opt/oracle/oradata
+    healthcheck:
+      test: ["CMD", "healthcheck.sh"]
+      interval: 10s
+      timeout: 5s
+      start_period: 45s
+      retries: 30
+volumes:
+  oracle_data:
