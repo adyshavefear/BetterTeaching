@@ -1,6 +1,6 @@
 package br.com.betterteaching.access;
 
-import java.nio.charset.StandardCharsets;
+
 import java.security.Principal;
 import java.time.LocalDate;
 import br.com.betterteaching.access.AccountService.Account;
@@ -49,8 +49,7 @@ class AccountController {
     @ResponseStatus(HttpStatus.CREATED)
     void create(@RequestBody Teacher teacher) {
         if (teacher.login()==null || !teacher.login().matches("[a-z0-9._-]{3,40}") || teacher.login().equals("admin")
-                || teacher.senha()==null || teacher.senha().isBlank() || teacher.senha().length()<12
-                || teacher.senha().getBytes(StandardCharsets.UTF_8).length>72 || teacher.validade()==null)
+                || !PasswordController.valid(teacher.senha()) || teacher.validade()==null)
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST);
         db.update("INSERT INTO TB_BT_USUARIO (NM_PROVEDOR,CD_EXTERNO,DS_HASH) VALUES ('local',?,?)",
                 teacher.login(),encoder.encode(teacher.senha()));
@@ -69,6 +68,24 @@ class AccountController {
             WHERE ID_USUARIO=? AND NU_VERSAO=?
             """,java.sql.Date.valueOf(subscription.validade()),subscription.suspensa()?"S":"N",id,subscription.versao());
         if (changed!=1) throw new ResponseStatusException(HttpStatus.CONFLICT);
+    }
+
+    record Renewal(String referencia,long versao) {}
+
+    @PostMapping("/admin/professores/{id}/renovar")
+    @Transactional
+    @ResponseStatus(HttpStatus.NO_CONTENT)
+    void renew(Principal principal,@PathVariable long id,@RequestBody Renewal data) {
+        if(data.referencia()==null || !data.referencia().matches("[a-zA-Z0-9_-]{6,64}"))
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST);
+        LocalDate today=LocalDate.now(java.time.ZoneId.of("America/Sao_Paulo"));
+        LocalDate end=db.query("SELECT DT_VALIDADE FROM TB_BT_ASSINATURA WHERE ID_USUARIO=? AND NU_VERSAO=? FOR UPDATE",
+                (rs,i)->rs.getDate(1)==null?today:rs.getDate(1).toLocalDate(),id,data.versao())
+            .stream().findFirst().orElseThrow(()->new ResponseStatusException(HttpStatus.CONFLICT));
+        LocalDate next=(end.isBefore(today)?today:end).plusMonths(1);
+        db.update("INSERT INTO TB_BT_RENOVACAO (ID_USUARIO,ID_ADMIN,CD_REFERENCIA,DT_VALIDADE) VALUES (?,?,?,?)",
+                id,service.current(principal).id(),data.referencia(),java.sql.Date.valueOf(next));
+        update(id,new Subscription(next,false,data.versao()));
     }
 
     record Summary(String nome, int ano, String codigo, long matriculas, long lancadas, java.math.BigDecimal media) {}

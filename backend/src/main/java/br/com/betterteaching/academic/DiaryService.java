@@ -27,7 +27,7 @@ public class DiaryService {
     public record Attendance(int chamada, String presenca) {}
     public record Entry(int chamada, String aluno, BigDecimal nota, String presenca) {}
 
-    private long classroom(Principal user, String code) {
+    long classroom(Principal user, String code) {
         return db.query("SELECT ID_TURMA FROM TB_BT_TURMA WHERE ID_USUARIO=? AND CD_ORIGEM=? AND FL_ARQUIVADA='N'",
                 (rs,i)->rs.getLong(1), accounts.owner(user), code)
             .stream().findFirst().orElseThrow(()->new ResponseStatusException(HttpStatus.NOT_FOUND));
@@ -68,16 +68,43 @@ public class DiaryService {
             bimestre,avaliacao,java.sql.Date.valueOf(data),classroom(user,codigo));
     }
 
+    @Transactional
     public void grade(Principal user,String codigo,int bimestre,
                int avaliacao,Grade grade) {
         validate(bimestre,avaliacao);
         long id=enrollment(user,codigo,grade.chamada());
         BigDecimal value=grade.nota();
         validateGrade(value);
-        int rows=db.update("""
-            UPDATE TB_BT_NOTA SET VL_NOTA=? WHERE ID_MATRICULA=? AND NU_BIMESTRE=? AND NU_AVALIACAO=?
-            """,value,id,bimestre,avaliacao);
-        if(rows==0) insertGrade(id,bimestre,avaliacao,value);
+        lock(id);
+        var previous=db.query("SELECT VL_NOTA FROM TB_BT_NOTA WHERE ID_MATRICULA=? AND NU_BIMESTRE=? AND NU_AVALIACAO=?",
+            (rs,i)->rs.getBigDecimal(1),id,bimestre,avaliacao);
+        if(previous.isEmpty()) insertGrade(id,bimestre,avaliacao,value);
+        else {
+            if(previous.get(0).compareTo(value)==0) return;
+            db.update("UPDATE TB_BT_NOTA SET VL_NOTA=? WHERE ID_MATRICULA=? AND NU_BIMESTRE=? AND NU_AVALIACAO=?",
+                value,id,bimestre,avaliacao);
+        }
+        log(id,field(bimestre,avaliacao),previous.isEmpty()?null:decimal(previous.get(0)),decimal(value));
+    }
+
+    private String decimal(BigDecimal value) {
+        return value.stripTrailingZeros().toPlainString();
+    }
+
+    private String field(int term,int exam) {
+        return "B"+term+" · Avaliação "+exam;
+    }
+
+    private void lock(long id) {
+        db.queryForObject("SELECT ID_MATRICULA FROM TB_BT_MATRICULA WHERE ID_MATRICULA=? FOR UPDATE",Long.class,id);
+    }
+
+    private void log(long id,String field,String before,String after) {
+        db.update("""
+            INSERT INTO TB_BT_HISTORICO (ID_MATRICULA,ID_AUTOR,DS_CAMPO,VL_ANTERIOR,VL_NOVO)
+            SELECT m.ID_MATRICULA,t.ID_USUARIO,?,?,? FROM TB_BT_MATRICULA m
+            JOIN TB_BT_TURMA t ON t.ID_TURMA=m.ID_TURMA WHERE m.ID_MATRICULA=?
+            """,field,before,after,id);
     }
 
     private void validateGrade(BigDecimal value) {
@@ -90,16 +117,24 @@ public class DiaryService {
             id,bimestre,avaliacao,value);
     }
 
+    @Transactional
     public void attendance(Principal user,String codigo,LocalDate data,
                     Attendance entry) {
         long id=enrollment(user,codigo,entry.chamada());
         if(!"P".equals(entry.presenca()) && !"F".equals(entry.presenca()))
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST);
         java.sql.Date day=java.sql.Date.valueOf(data);
-        int rows=db.update("UPDATE TB_BT_FREQUENCIA SET FL_PRESENCA=? WHERE ID_MATRICULA=? AND DT_AULA=?",
-            entry.presenca(),id,day);
-        if(rows==0) db.update("INSERT INTO TB_BT_FREQUENCIA (ID_MATRICULA,DT_AULA,FL_PRESENCA) VALUES (?,?,?)",
+        lock(id);
+        var previous=db.query("SELECT FL_PRESENCA FROM TB_BT_FREQUENCIA WHERE ID_MATRICULA=? AND DT_AULA=?",
+                (rs,i)->rs.getString(1),id,day);
+        if(previous.isEmpty()) db.update("INSERT INTO TB_BT_FREQUENCIA (ID_MATRICULA,DT_AULA,FL_PRESENCA) VALUES (?,?,?)",
             id,day,entry.presenca());
+        else {
+            if(previous.get(0).equals(entry.presenca())) return;
+            db.update("UPDATE TB_BT_FREQUENCIA SET FL_PRESENCA=? WHERE ID_MATRICULA=? AND DT_AULA=?",
+                entry.presenca(),id,day);
+        }
+        log(id,"Frequência · "+data,previous.isEmpty()?null:previous.get(0),entry.presenca());
     }
 
     public record ReviewedGrade(int chamada, String aluno, BigDecimal nota) {}
@@ -131,6 +166,7 @@ public class DiaryService {
                 .stream().findFirst().orElseThrow(()->new ResponseStatusException(HttpStatus.CONFLICT));
             // A chave primária impede que uma revisão atrasada sobrescreva uma nota.
             insertGrade(enrollment,bimestre,avaliacao,grade.nota());
+            log(enrollment,field(bimestre,avaliacao),null,decimal(grade.nota()));
         }
     }
 }

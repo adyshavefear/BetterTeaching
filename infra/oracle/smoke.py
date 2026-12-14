@@ -82,6 +82,17 @@ pending = teacher.call("turmas?bimestre=2&avaliacao=1")[0]
 assert pending["matriculas"] == 3 and pending["lancadas"] == 0 and pending["media"] is None
 assert other.call("turmas") == []
 teacher.call("turmas?bimestre=5", expected=400)
+teacher.call(prefix + "/notas" + exam, {"chamada":2,"nota":9}, "PUT",204)
+teacher.call(prefix + "/frequencia?" + date, {"chamada":1,"presenca":"F"}, "PUT",204)
+teacher.call(prefix + "/frequencia?" + date, {"chamada":1,"presenca":"P"}, "PUT",204)
+records=teacher.call(prefix+"/boletins")
+assert records[0]["notas"]==[0]+[None]*11 and records[0]["presencas"]==1
+assert records[1]["notas"][0]==9 and records[1]["presencas"]==0
+events=teacher.call(prefix+"/historico")
+assert len(events)==7 and events[0]["antes"]=="F" and events[2]["antes"]=="8.5"
+assert len(teacher.call(prefix+"/historico?antes="+str(events[1]["id"])))==5
+other.call(prefix+"/boletins",expected=404)
+other.call(prefix+"/historico",expected=404)
 account = teacher.call("conta")
 assert account["ativa"]
 admin.call("admin/professores/" + str(account["id"]), {
@@ -91,3 +102,19 @@ teacher.call("turmas", expected=403)
 teacher.call(page, expected=403)
 teacher.call(students, [second], expected=403)
 print("Acesso, matrícula, nota, frequência, isolamento e suspensão verificados.")
+
+teacher.call(prefix+"/boletins",expected=403)
+path="admin/professores/"+str(account["id"])+"/renovar"
+admin.call(path,{"referencia":"TESTE_01","versao":1},expected=204)
+admin.call(path,{"referencia":"TESTE_01","versao":2},expected=409)
+assert teacher.call("conta")["validade"]=="2100-01-31"
+secret=secrets.token_urlsafe(18)
+code=teacher.call("conta/codigo",{"atual":password})["codigo"]
+other.call("recuperar",{"login":"teste","codigo":code,"nova":secret},expected=204)
+teacher.call("turmas",expected=401)
+other.call("recuperar",{"login":"teste","codigo":code,"nova":password},expected=400)
+new=Client("teste",secret)
+new.call("conta/senha",{"atual":secret,"nova":password},expected=204)
+new.call("turmas",expected=401)
+assert Client("teste",password).call("conta")["ativa"]
+print("Histórico, boletim, renovação e recuperação conferidos.")
