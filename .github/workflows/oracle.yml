@@ -1,0 +1,42 @@
+name: Oracle Free
+on:
+  push:
+    branches: [develop]
+    paths: ['backend/**', 'infra/**', 'compose.yaml', 'Makefile', '.github/workflows/oracle.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  integration:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+          cache: maven
+      - name: Iniciar Oracle Free com credenciais efêmeras
+        run: |
+          python3 infra/oracle/prepare.py
+          make db
+      - name: Testar e empacotar
+        run: mvn -B -ntp -f backend/pom.xml clean verify
+      - name: Aplicar migração e verificar o Oracle
+        run: |
+          export BT_DB_PASSWORD="$(sed -n 's/^BT_DB_PASSWORD=//p' infra/oracle/.env)"
+          java -jar backend/target/*.jar > "$RUNNER_TEMP/api.log" 2>&1 &
+          pid=$!
+          trap 'kill "$pid" 2>/dev/null || true' EXIT
+          for i in {1..60}; do
+            if curl -fs http://127.0.0.1:8080/api/v1/status; then break; fi
+            if ! kill -0 "$pid" 2>/dev/null; then tail -80 "$RUNNER_TEMP/api.log"; exit 1; fi
+            sleep 2
+          done
+          make oracle-check
+      - name: Remover banco efêmero do runner
+        if: always()
+        run: docker compose --env-file infra/oracle/.env down -v

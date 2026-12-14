@@ -17,6 +17,9 @@
 !/docs/
 !/compose.yaml
 !/Makefile
+!/.github/
+/.github/*
+!/.github/workflows/
 
 .env
 .env.*
