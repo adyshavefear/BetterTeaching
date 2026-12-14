@@ -1,4 +1,4 @@
-import {grade,average,needed,parseList,csv,score,bubble,scan,letters} from './tools.mjs'
+import {validatePanel,grade,average,needed,parseList,csv,score,bubble,scan,letters} from './tools.mjs'
 const $=id=>document.getElementById(id)
 const group=document.body.dataset.class, demo=group==='demo'
 const today=new Intl.DateTimeFormat('sv-SE',{timeZone:'America/Sao_Paulo'}).format(new Date())
@@ -7,7 +7,7 @@ const date=s=>s.split('-').reverse().join('/')
 const esc=s=>String(s).replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&quot;')
 const example='Ana Lima;8;9;7;\nLucas Reis;6;5;7;\nMarina Costa;7;8;10;\nBruno Dias;5;6;5;\nLia Alves;9;9;8;'
 const blank=()=>({students:[],days:{},events:[],target:7})
-let state=blank(),dirty=false,revision=0
+let state=blank(),dirty=false,revision=0,importVersion=0,vaultVersion=0,photoVersion=0
 if(demo){
   $('import').closest('label').hidden=true
   $('export').hidden=true
@@ -51,7 +51,7 @@ function overview(){
     return '<label class="bar">'+(i+1)+'º <progress max="10" value="'+(v??0)+'"></progress>'+fmt(v)+'</label>'
   }).join('')
   $('attention').innerHTML=!rows.length?empty():low.map(s=>'<p>'+esc(s.name)+' · média parcial '+fmt(average(s.grades))+'</p>').join('')||'<p>Nenhuma média lançada abaixo de '+fmt(state.target)+'.</p>'
-  $('upcoming').innerHTML=state.events.filter(e=>!e.done).slice(0,4).map(e=>'<p>'+date(e.due)+' · '+esc(e.name)+'</p>').join('')||'<p>Nenhum prazo pendente.</p>'
+  $('upcoming').innerHTML=state.events.filter(e=>!e.done).slice(0,4).map(e=>'<p>'+esc(date(e.due))+' · '+esc(e.name)+'</p>').join('')||'<p>Nenhum prazo pendente.</p>'
 }
 function summary(s){
   const m=average(s.grades),n=needed(s.grades,state.target)
@@ -73,7 +73,7 @@ function renderGrades(){
 $('add').onsubmit=e=>{
   e.preventDefault()
   const name=$('newName').value.trim()
-  if(!name||state.students.length>=150)return alert('Informe o nome. Limite de 150 alunos.')
+  if(!name||name.length>100||state.students.length>=150)return alert('Informe o nome. Limite de 150 alunos.')
   state.students.push({name,grades:Array(4).fill(null)})
   Object.values(state.days).forEach(row=>row.push(''))
   $('newName').value='';changed();renderGrades()
@@ -99,7 +99,7 @@ $('all').onclick=()=>{
   changed();attendance()
 }
 function events(){
-  $('events').innerHTML=state.events.map(e=>'<div class="item"><label><input type="checkbox" '+(e.done?'checked':'')+'> '+esc(e.name)+'</label><span>'+(!e.done&&e.due<today?'Atrasada · ':'')+date(e.due)+'</span><button>Excluir</button></div>').join('')||'<p>Nenhuma atividade cadastrada.</p>'
+  $('events').innerHTML=state.events.map(e=>'<div class="item"><label><input type="checkbox" '+(e.done?'checked':'')+'> '+esc(e.name)+'</label><span>'+(!e.done&&e.due<today?'Atrasada · ':'')+esc(date(e.due))+'</span><button>Excluir</button></div>').join('')||'<p>Nenhuma atividade cadastrada.</p>'
   $('events').querySelectorAll('.item').forEach((el,i)=>{
     el.querySelector('input').onchange=e=>{state.events[i].done=e.target.checked;changed();events()}
     el.querySelector('button').onclick=()=>{state.events.splice(i,1);changed();events()}
@@ -127,6 +127,7 @@ $('export').onclick=async()=>{try{await verify();download(csv(state.students),'n
 $('import').onchange=async e=>{
   const file=e.target.files[0];e.target.value=''
   if(!file)return
+  const token=++importVersion,version=revision
   try{
     if(file.size>2000000)throw Error()
     const text=await file.text()
@@ -138,14 +139,16 @@ $('import').onchange=async e=>{
       })
       if(!students.length||students.length>150)throw Error()
     }else students=parseList(text)
-    if(state.students.length&&!confirm('Substituir alunos, notas e frequência?'))return
+    if(token!==importVersion||version!==revision)return
+    if((state.students.length||key)&&!confirm('Substituir alunos, notas e frequência e descartar a prova em andamento?'))return
+    clearExam()
     state.students=students;state.days={};changed();show('grades')
   }catch{alert('Confira o formato, o limite de 2 MB e o máximo de 150 alunos.')}
 }
 $('wipe').onclick=()=>{if(confirm('Descartar todo o painel desta aba, inclusive fotos e agenda?')){dirty=false;location.reload()}}
 let restoreFile=null
 function vault(file){
-  restoreFile=file
+  importVersion++;vaultVersion++;restoreFile=file
   $('vaultTitle').textContent=file?'Restaurar cópia':'Salvar cópia'
   $('password').value='';$('warning').textContent=''
   $('vault').showModal()
@@ -156,7 +159,7 @@ $('cancel').onclick=()=>$('vault').close()
 $('vault').onclose=()=>{$('password').value='';restoreFile=null}
 $('unlock').onsubmit=async e=>{
   e.preventDefault()
-  const enc=new TextEncoder(),file=restoreFile,ver=revision
+  const enc=new TextEncoder(),file=restoreFile,ver=revision,token=vaultVersion
   const submit=e.submitter
   submit.disabled=true
   try{
@@ -166,23 +169,39 @@ $('unlock').onsubmit=async e=>{
     const opts={name:'AES-GCM',iv:bytes.slice(16,28),additionalData:enc.encode('BT1:'+group)}
     if(file){
       const data=JSON.parse(new TextDecoder().decode(await crypto.subtle.decrypt(opts,key,bytes.slice(28))))
-      if(!Array.isArray(data.students)||data.students.length>150||!Array.isArray(data.events)||!data.days||!grade(data.target))throw Error()
-      if(!data.students.every(s=>typeof s.name==='string'&&s.grades.length===4&&s.grades.every(g=>grade(g)===g)))throw Error()
-      if(!$('vault').open||!confirm('Substituir o painel pela cópia desta turma?'))return
-      state=data;show('overview')
+      const next=validatePanel(data)
+      try{await verify()}
+      catch{
+        if(token===vaultVersion)$('warning').textContent='Acesso à turma indisponível. Confira a conexão e a assinatura antes de restaurar.'
+        return
+      }
+      if(token!==vaultVersion||!$('vault').open||ver!==revision)return
+      if(!confirm('Substituir o painel e descartar a prova em andamento?'))return
+      clearExam()
+      state=next;revision++;dirty=false;show('overview')
     }else{
-      const payload=await crypto.subtle.encrypt(opts,key,enc.encode(JSON.stringify(state)))
-      if(!$('vault').open||ver!==revision)return
+      const payload=await crypto.subtle.encrypt(opts,key,enc.encode(JSON.stringify(validatePanel(state))))
+      if(token!==vaultVersion||!$('vault').open||ver!==revision)return
       if(payload.byteLength+28>=5000000)throw Error()
       download(new Blob([bytes,payload]),'turma-'+today+'.bt')
     }
-    dirty=false;$('status').textContent=file?'Cópia restaurada.':'Download solicitado. Verifique o arquivo antes de fechar.'
+    $('status').textContent=file?'Cópia restaurada.':'Download solicitado. Verifique o arquivo antes de fechar.'
     $('vault').close()
-  }catch{$('warning').textContent='Falha. Confira a senha, a turma de origem e o arquivo.'}
+  }catch{if(token===vaultVersion)$('warning').textContent='Falha. Confira a senha, a turma de origem e o arquivo.'}
   finally{submit.disabled=false}
 }
 let key='',points=[],picture=null,current=null
 const canvas=$('photo'), sheet=$('sheet')
+function clearExam(){
+  photoVersion++
+  key='';picture=null;points=[]
+  $('key').value='';$('prepared').hidden=true
+  for(const id of ['gradeTable','roll','attention','metrics','chart','events','upcoming'])$(id).replaceChildren()
+  $('newName').value='';$('task').value=''
+  $('answers').replaceChildren();$('student').replaceChildren()
+  canvas.width=1;canvas.hidden=true
+  resetResult()
+}
 function paintSheet(answers=[]){
   const c=sheet.getContext('2d')
   c.fillStyle='white';c.fillRect(0,0,1200,1650)
@@ -226,12 +245,12 @@ function review(a){
 function prepare(){
   const value=$('key').value.toUpperCase().replace(/\s/g,'')
   if(!/^[A-E]{1,20}$/.test(value))return alert('Digite de 1 a 20 letras entre A e E.')
-  key=value;points=[];picture=null;canvas.hidden=$('reframe').hidden=true
+  photoVersion++;key=value;points=[];picture=null;canvas.hidden=$('reframe').hidden=true
   $('guide').textContent='Abra uma foto ou digite as respostas manualmente.'
   $('prepared').hidden=false;review(Array(key.length).fill('?'))
 }
 $('prepare').onclick=prepare
-$('key').oninput=()=>{$('prepared').hidden=true;key='';resetResult()}
+$('key').oninput=()=>{photoVersion++;$('prepared').hidden=true;key='';resetResult()}
 $('print').onclick=()=>{paintSheet();document.body.classList.add('printing');window.print()}
 window.addEventListener('afterprint',()=>document.body.classList.remove('printing'))
 function guide(){
@@ -266,12 +285,19 @@ $('try').onclick=()=>{
 $('image').onchange=async e=>{
   const f=e.target.files[0];e.target.value=''
   if(!f)return
+  const token=++photoVersion
+  // Never leave the previous student's score available while opening another sheet.
+  picture=null;points=[];canvas.hidden=$('reframe').hidden=true
+  review(Array(key.length).fill('?'))
+  $('guide').textContent='Abrindo a nova folha…'
   try{
     if(f.size>15000000||!['image/png','image/jpeg','image/webp'].includes(f.type))throw Error()
     const img=await createImageBitmap(f)
-    if(key)openSheet(img)
-    img.close()
-  }catch{alert('Use uma foto PNG, JPEG ou WebP de até 15 MB.')}
+    try{if(key&&token===photoVersion)openSheet(img)}
+    finally{img.close()}
+  }catch{
+    if(token===photoVersion)$('guide').textContent='Foto indisponível. Use PNG, JPEG ou WebP de até 15 MB.'
+  }
 }
 $('reframe').onclick=()=>{points=[];review(Array(key.length).fill('?'));guide()}
 canvas.onclick=e=>{
@@ -292,8 +318,11 @@ $('calculate').onclick=()=>{
 $('record').onclick=()=>{
   const s=state.students[$('student').value],j=Number($('term').value)-1
   if(!s||!current)return alert('Selecione o aluno.')
-  if(!confirm(s.name+' · '+(j+1)+'º bimestre. Alterar de '+fmt(s.grades[j])+' para '+fmt(current.value)+'?'))return
-  s.grades[j]=current.value;changed();resetResult()
+  if(!confirm('Linha '+(Number($('student').value)+1)+' · '+s.name+' · '+(j+1)+'º bimestre. Alterar de '+fmt(s.grades[j])+' para '+fmt(current.value)+'?'))return
+  s.grades[j]=current.value;changed()
+  // Keep the answer key, but require a new reading for the next student.
+  prepare()
+  canvas.width=1
   $('result').textContent='Nota registrada no painel local. Nenhum lançamento no SIGEDUC.'
 }
 show('overview')

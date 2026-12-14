@@ -34,3 +34,19 @@ assert.deepEqual(alignTerm(rows,[{nome_oficial:'João'}],3),[0])
 assert.throws(()=>alignTerm(rows,[{nome_oficial:'Ana'}],3))
 assert.throws(()=>alignTerm(rows,[{nome_oficial:'João'}],2))
 assert.throws(()=>alignTerm([...rows,...rows],[{nome_oficial:'João'},{nome_oficial:'João'}],1))
+
+import {validatePanel} from '../web/tools.mjs'
+const snapshot={students:rows,days:{'2026-12-13':['P']},events:[{name:'Prova',due:'2026-12-14',done:false}],target:7}
+assert.deepEqual(validatePanel(snapshot),snapshot)
+for(const bad of [
+  {target:'7'}, {days:{'2026-12-13':['F','P']}}, {days:{'2026-12-13':['?']}},
+  {days:{'2026-02-30':['F']}}, {events:[{name:'Prova',due:'inválida',done:false}]},
+  {events:[{name:'Prova',due:'2026-12-14',done:'false'}]},
+  {students:[{name:'Teste',grades:[0,1,2,11]}]}
+])assert.throws(()=>validatePanel({...snapshot,...bad}))
+assert.throws(()=>parseList('Nome;B2;B1;B3;B4\nAna;5;9;7;0'))
+assert.throws(()=>parseList('Nome,B1,B2,B3,B4\nAna,5,9,7,0'))
+assert.throws(()=>parseList('"Ana;5;9;7;0'))
+const quoted=[{name:'Ana; "Lima"',grades:[0,2,7.5,null]}]
+assert.deepEqual(parseList(csv(quoted)),quoted)
+console.log('OK: validação integral das cópias, cabeçalhos e nomes CSV entre aspas')

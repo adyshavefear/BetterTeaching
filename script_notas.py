@@ -1,4 +1,6 @@
+import argparse
 import json
+from pathlib import Path
 import hashlib
 import os
 import logging
@@ -75,14 +77,14 @@ def planejar_preenchimento(page, resultado: dict, alunos_site: list, bimestre: i
             campo = painel.locator(f"input[class*='{sufixo}'], input[id*='{sufixo}']")
             if campo.count() != 1:
                 raise ValueError(f"Campo da Nota {numero} ausente ou ambíguo; nenhum preenchimento iniciado.")
-            plano.append((campo, validar_e_formatar_nota(valor), aluno["nome_oficial"], numero))
+            # Preserve o elemento aprovado. Um Locator pode resolver outro nó após AJAX.
+            elemento = campo.element_handle(timeout=3000)
+            plano.append((elemento, validar_e_formatar_nota(valor), aluno["nome_oficial"], numero))
     return plano
 
 
 # ----------------------------------------------------------------------
 # 4. Integração local com o diário
-from pathlib import Path
-import argparse
 
 
 def ler_turma(page, bimestre):
@@ -130,6 +132,80 @@ def conferir(dados, turma):
     return resultado
 
 
+# A verificação e a escrita usam o mesmo nó, na mesma execução do navegador.
+# Cada evento pode atualizar o painel de forma síncrona. Se isso ocorrer, pare.
+_VALIDAR_CAMPO = r"""
+(campo, {url, titulo, bimestre, codigo, nome, numero, valor, idCampo, nomeCampo}) => {
+    const sufixo = 'nt' + numero + 'n' + bimestre;
+    const painel = campo.closest('.rich-panel');
+    const valido = () => {
+        const seletores = document.querySelectorAll('#bimestreSelect');
+        if (location.href !== url || document.title !== titulo ||
+            seletores.length !== 1 || seletores[0].value !== String(bimestre) ||
+            !campo.isConnected || !painel || campo.closest('.rich-panel') !== painel ||
+            painel.id !== codigo || document.querySelectorAll('#' + CSS.escape(codigo)).length !== 1 ||
+            painel.querySelector('.rich-panel-header')?.innerText.trim() !== nome ||
+            campo.matches(':disabled, [readonly]') || !campo.getClientRects().length ||
+            getComputedStyle(campo).visibility !== 'visible' ||
+            !['text', 'tel', 'search'].includes(campo.type)) return false;
+        const candidatos = painel.querySelectorAll(
+            'input[class*="' + sufixo + '"], input[id*="' + sufixo + '"]');
+        const tokens = (campo.id + ' ' + campo.className).match(/nt\d+n\d+/g) || [];
+        return candidatos.length === 1 && candidatos[0] === campo &&
+            tokens.length > 0 && tokens.every(t => t === sufixo) &&
+            campo.id === idCampo && campo.name === nomeCampo;
+    };
+    if (!valido() || campo.value.trim() !== '') return false;
+    if (valor === null) return true;
+    campo.focus();
+    if (!valido() || campo.value.trim() !== '') return false;
+    campo.value = valor;
+    for (const evento of ['input', 'change', 'blur']) {
+        if (!valido() || campo.value !== valor) return false;
+        if (evento === 'blur') campo.blur();
+        else campo.dispatchEvent(new Event(evento, {bubbles:true}));
+    }
+    return valido() && campo.value === valor;
+}
+"""
+
+
+def preencher_com_confirmacao(page, turma, resultado):
+    url = page.url
+    bimestre = turma["bimestre"]
+    plano = planejar_preenchimento(page, resultado, turma["alunos"], bimestre)
+    if not plano:
+        raise ValueError("Nenhuma nota.")
+    ids = [a["id_aluno"] for a in resultado["alunos"]
+           for n in range(1, 4) if a[f"nota{n}"] is not None]
+    tarefas = []
+    for codigo, (campo, nota, nome, numero) in zip(ids, plano, strict=True):
+        contexto = dict(url=url, titulo=turma["turma"], bimestre=bimestre,
+                        codigo=codigo, nome=nome, numero=numero, valor=None,
+                        idCampo=campo.get_attribute("id") or "",
+                        nomeCampo=campo.get_attribute("name") or "")
+        tarefas.append((campo, contexto, nota))
+
+    def validar_lote():
+        if page.url != url or ler_turma(page, bimestre) != turma:
+            raise ValueError("Diário alterado. Gere o lote novamente.")
+        for campo, contexto, _ in tarefas:
+            if not campo.evaluate(_VALIDAR_CAMPO, contexto):
+                raise ValueError("Campo alterado, ocupado ou bloqueado. Revise o lote.")
+
+    validar_lote()
+    print(turma["turma"], bimestre, "º bimestre")
+    for _, contexto, nota in tarefas:
+        print(contexto["nome"], contexto["codigo"], "N", contexto["numero"], nota)
+    if input("Confirme turma e disciplina no portal. Digite PREENCHER para continuar: ") != "PREENCHER":
+        return
+    validar_lote()
+    for campo, contexto, nota in tarefas:
+        if not campo.evaluate(_VALIDAR_CAMPO, {**contexto, "valor": nota}):
+            raise ValueError("Diário alterado. Confira o campo atual e os anteriores no portal.")
+    print("Confira a gravação no portal.")
+
+
 def executar_em_aba_ativa(arquivo, bimestre, exportar=False):
     if bimestre not in (1, 2, 3, 4):
         raise ValueError("Bimestre inválido.")
@@ -147,24 +223,7 @@ def executar_em_aba_ativa(arquivo, bimestre, exportar=False):
             return
         dados = json.loads(Path(arquivo).read_text(encoding="utf8"))
         resultado = conferir(dados, turma)
-        plano = planejar_preenchimento(page, resultado, turma["alunos"], bimestre)
-        if not plano:
-            raise ValueError("Nenhuma nota.")
-        print(turma["turma"], bimestre, "º bimestre")
-        for campo, nota, nome, numero in plano:
-            if campo.input_value().strip() or not campo.is_editable():
-                raise ValueError("Campo ocupado ou bloqueado. Revise o lote.")
-            print(nome, "N", numero, nota)
-        if input("Confirme turma e disciplina no portal. Digite PREENCHER para continuar: ") != "PREENCHER":
-            return
-        conferir(dados, ler_turma(page, bimestre))
-        for campo, nota, nome, numero in plano:
-            if campo.input_value().strip() or page.locator("#bimestreSelect").input_value() != str(bimestre):
-                raise ValueError("Diário alterado. Confira os campos anteriores.")
-            campo.fill(nota)
-            campo.dispatch_event("change")
-            campo.dispatch_event("blur")
-        print("Confira a gravação no portal.")
+        preencher_com_confirmacao(page, turma, resultado)
 
 
 if __name__ == "__main__":

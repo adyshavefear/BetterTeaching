@@ -13,15 +13,46 @@ export function needed(grades,target){
   if(!remaining)return null
   return Math.max(0,Math.ceil((4*target-grades.reduce((a,b)=>a+(b??0),0))*10/remaining-1e-8)/10)
 }
+function csvFields(line){
+  // A semicolon inside a quoted name must never move grade columns.
+  const fields=[]
+  const field=/(?:\s*"((?:[^"]|"")*)"\s*|([^";]*))(;|$)/y
+  for(;;){
+    const match=field.exec(line)
+    if(!match)throw Error('Campo CSV inválido.')
+    fields.push((match[1]?.replaceAll('""','"')??match[2]).trim())
+    if(!match[3])return fields
+  }
+}
 export function parseList(text){
-  const rows=text.replace(/^\uFEFF/,'').trim().split(/\r?\n/).filter(s=>s.trim())
-  if(/^"?nome"?(;|$)/i.test(rows[0]))rows.shift()
+  const rows=text.replace(/^\uFEFF/,'').trim().split(/\r?\n/).filter(s=>s.trim()).map(csvFields)
+  if(rows[0]?.[0].toLowerCase()==='nome'){
+    const header=rows.shift()
+    if(header.length>5||header.slice(1).some((s,i)=>s.toUpperCase()!=='B'+(i+1)))
+      throw Error('Use Nome;B1;B2;B3;B4 nessa ordem.')
+  }
   if(!rows.length||rows.length>150)throw Error('Inclua de 1 a 150 alunos.')
-  return rows.map((line,i)=>{
-    const [name,...notes]=line.split(';').map(x=>x.trim().replace(/^"(.*)"$/,'$1').replaceAll('""','"'))
-    if(!name||name.length>100||notes.length>4)throw Error('Confira a linha '+(i+1)+' do CSV.')
+  return rows.map(([name,...notes],i)=>{
+    if(!name||name.length>100||notes.length>4||(!notes.length&&name.includes(',')))throw Error('Confira a linha '+(i+1)+' do CSV.')
     return {name,grades:Array.from({length:4},(_,j)=>grade(notes[j]))}
   })
+}
+function validDate(value){
+  if(typeof value!=='string'||!/^\d{4}-\d\d-\d\d$/.test(value))return false
+  const d=new Date(value)
+  return Number.isFinite(d.valueOf())&&d.toISOString().slice(0,10)===value
+}
+export function validatePanel(data){
+  // Validate the entire decrypted snapshot before replacing any live data.
+  const {target,students,days,events}=data
+  const text=(v,n)=>typeof v==='string'&&v.trim()&&v.length<=n
+  if(typeof target!=='number'||!grade(target)||!Array.isArray(students)||students.length>150||
+     !students.every(s=>text(s.name,100)&&Array.isArray(s.grades)&&s.grades.length===4&&s.grades.every(g=>grade(g)===g))||
+     !days||typeof days!=='object'||Array.isArray(days)||
+     !Object.entries(days).every(([d,row])=>validDate(d)&&Array.isArray(row)&&row.length===students.length&&row.every(v=>['','P','F'].includes(v)))||
+     !Array.isArray(events)||!events.every(e=>text(e.name,90)&&validDate(e.due)&&typeof e.done==='boolean'))
+    throw Error('Dados da cópia inválidos.')
+  return {target,students,days,events}
 }
 export function csv(data){
   return '\uFEFFNome;B1;B2;B3;B4\r\n'+data.map(({name,grades})=>{

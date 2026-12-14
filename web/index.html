@@ -5,7 +5,7 @@
 <link rel="stylesheet" href="style.css">
 <a class="skip" href="#mesa">Ir para o diário</a><header><a href="#" class="logo"><svg focusable="false" aria-hidden="true" width="37" height="36" viewBox="0 0 40 40" fill="#1958ef"><path d="M2 6Q12 5 19 11V36Q12 30 2 31ZM22 11Q29 5 38 6V31Q29 30 22 36Z"/><path d="M11 17l7 7L33 9" fill="none" stroke="white" stroke-width="3.5" stroke-linecap="round"/></svg>BetterTeaching</a>
 <nav><a href="#guia">Como funciona</a><a href="/demonstracao">Demonstração</a><a href="#faq">Dúvidas</a></nav>
-<a class="btn dark" href="/entrar">Entrar <span><svg focusable="false" aria-hidden="true" width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M3 13L13 3M4 3H13V12"/></svg></span></a></header>
+<a class="btn dark" target="_top" href="/entrar">Entrar <span><svg focusable="false" aria-hidden="true" width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M3 13L13 3M4 3H13V12"/></svg></span></a></header>
 <main>
 <section class="hero">
 <svg focusable="false" aria-hidden="true" class="flight" viewBox="0 0 370 330" fill="none"><path d="M-10 295C230 318 201 118 98 208S215 301 254 108" stroke="#4686ca" stroke-width="2.5" stroke-dasharray="7 9"/>
@@ -27,7 +27,7 @@
 <article><b>02</b><h3>Enquadre o caderno</h3>Selecione a foto e ajuste as linhas e colunas à posição das notas.</article>
 <article><b>03</b><h3>Revise as notas</h3>Confira cada aluno e baixe o arquivo para preencher o diário pelo assistente.</article></div></section>
 <section id="mesa" tabindex="-1"><small>Área do professor</small><h2>Diário de notas</h2>
-<p>Teste apenas com dados fictícios. O diário processa os arquivos localmente. Inclua apenas a turma necessária e recorte a foto antes de abrir. <a href="#privacidade">Leia a política de privacidade</a>.</p>
+<p>Teste apenas com dados fictícios. O diário processa os arquivos localmente. Importe até 150 alunos e recorte a foto antes de abrir. Cada foto aceita até 100 linhas. <a href="#privacidade">Leia a política de privacidade</a>.</p>
 <label class="btn">Abrir lista da turma (JSON)<input class="file" type="file" accept=".json" id="roster"></label>
 <label class="btn" id="photoLabel" hidden>Escolher foto<input class="file" type="file" accept="image/png,image/jpeg,image/webp" id="photo"></label>
 <button id="manual" hidden>Digitar sem foto</button> <button class="clear">Limpar sessão</button><p id="status" role="status"></p>
@@ -59,7 +59,7 @@
 <h3>Conta e assinatura</h3>
 <p>O login é feito com ChatGPT. O servidor usa o identificador da conta e o e-mail autenticado para reconhecer o usuário e verificar a administração. Ao criar um perfil, guardamos identificador, código de atendimento, situação e validade do acesso, versão do cadastro e apelidos das turmas no banco da hospedagem. Não inclua dados de alunos nesses apelidos. A administração consulta códigos e assinaturas para controlar o acesso, sem receber a lista de alunos.</p>
 <p>Os apelidos permanecem até sua remoção. Suspender o acesso não exclui o perfil. Dados de conta permanecem durante o piloto, com revisão e descarte ao encerrá-lo, ressalvadas obrigações legais. A gestão de acesso se destina à execução do serviço solicitado pelo usuário. Consultamos o servidor ao exportar para confirmar o acesso à turma, sem enviar seu conteúdo.</p>
-<h3>Painel local da turma</h3><p>Notas, nomes, frequência, respostas e agenda do painel ficam em memória na aba. A cópia .bt com senha inclui a turma de trabalho, suas notas, frequência e agenda. A restauração exige a mesma turma e a senha. Guarde a cópia antes de remover uma turma. Arquivos CSV e impressões não são criptografados. “Limpar sessão” no diário não fecha outros painéis. Use “Limpar painel local” em Arquivos para descartar os dados daquela aba.</p><h3>Fluxo e retenção</h3>
+<h3>Painel local da turma</h3><p>Notas, nomes, frequência, respostas e agenda do painel ficam em memória na aba. A cópia .bt com senha inclui a turma de trabalho, suas notas, frequência e agenda. A restauração exige a mesma turma e a senha. Arquivar mantém o identificador da turma. Restaure a turma para abrir suas cópias. A exclusão definitiva impede a restauração dos arquivos .bt pelo painel. Arquivos CSV e impressões não são criptografados. “Limpar sessão” no diário não fecha outros painéis. Use “Limpar painel local” em Arquivos para descartar os dados daquela aba.</p><h3>Fluxo e retenção</h3>
 <p>O código do diário processa arquivos localmente. Não envia fotos ou notas a serviços de análise. A hospedagem e o login privado podem tratar IP, navegador, horários e identificadores de sessão para entregar e proteger o site. Seus prazos de retenção e eventuais transferências internacionais ainda precisam ser verificados antes da abertura ao público.</p>
 <p>Use “Limpar sessão” para retirar os dados da tela e liberar as referências da aplicação. Os arquivos originais e baixados, cópias de segurança e registros do portal permanecem separados. Guarde os arquivos em dispositivo protegido e descarte as cópias de trabalho ao concluir a conferência, conforme as regras da instituição.</p>
 <p>O assistente Python usa Playwright para acessar o Chromium local. Após confirmação no terminal, escreve no SIGEDUC, que pode salvar cada alteração imediatamente. O portal segue as regras da instituição.</p>

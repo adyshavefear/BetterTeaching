@@ -3,6 +3,7 @@ from unittest.mock import MagicMock, patch
 
 from script_notas import (
     executar_em_aba_ativa,
+    preencher_com_confirmacao,
     planejar_preenchimento,
     conferir,
     validar_mapeamento,
@@ -68,6 +69,52 @@ class NotasTest(unittest.TestCase):
                 conferir({**dados, "notas": [[indice, 0, 2, None]]}, origem)
         with self.assertRaises(ValueError):
             conferir({**dados, "notas": dados["notas"] * 2}, origem)
+
+    def simular_lote(self, respostas, confirmar="PREENCHER", mudar_url=False):
+        page = MagicMock(url="https://exemplo.invalid/turma")
+        turma = dict(turma="Teste", alunos=self.alunos, bimestre=2)
+        campos = [MagicMock(), MagicMock()]
+        page.locator.return_value.locator.return_value.count.return_value = 1
+        page.locator.return_value.locator.return_value.element_handle.side_effect = campos
+        self.escritas = []
+
+        def avaliar(_, contexto):
+            if contexto["valor"] is not None:
+                self.escritas.append((contexto["codigo"], contexto["numero"], contexto["valor"]))
+            return next(respostas)
+
+        for campo in campos:
+            campo.evaluate.side_effect = avaliar
+
+        def aceitar(_):
+            if mudar_url:
+                page.url = "https://exemplo.invalid/outra"
+            return confirmar
+
+        with patch("script_notas.ler_turma", return_value=turma), \
+             patch("builtins.input", side_effect=aceitar), patch("builtins.print"):
+            preencher_com_confirmacao(page, turma, self.resultado)
+
+    def test_nao_escreve_se_ultimo_campo_mudar_durante_confirmacao(self):
+        with self.assertRaises(ValueError):
+            self.simular_lote(iter([True, True, True, False]))
+        self.assertEqual(self.escritas, [])
+
+    def test_mudanca_de_pagina_ou_cancelamento_nao_escreve(self):
+        with self.assertRaises(ValueError):
+            self.simular_lote(iter([True, True]), mudar_url=True)
+        self.assertEqual(self.escritas, [])
+        self.simular_lote(iter([True, True]), confirmar="cancelar")
+        self.assertEqual(self.escritas, [])
+
+    def test_mudanca_apos_primeira_escrita_interrompe_lote(self):
+        with self.assertRaises(ValueError):
+            self.simular_lote(iter([True] * 4 + [False]))
+        self.assertEqual(self.escritas, [("aluno:1", 1, "0,0")])
+
+    def test_lote_confirmado_mantem_destino_e_ordem(self):
+        self.simular_lote(iter([True] * 6))
+        self.assertEqual(self.escritas, [("aluno:1", 1, "0,0"), ("aluno:1", 2, "10,0")])
 
     def test_bimestre_invalido_nao_abre_navegador(self):
         with patch("script_notas.sync_playwright") as navegador:

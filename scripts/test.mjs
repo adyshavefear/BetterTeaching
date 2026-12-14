@@ -4,6 +4,7 @@ import assert from 'node:assert/strict'
 import worker from '../dist/server/index.js'
 const db=new DatabaseSync(':memory:')
 db.exec(readFileSync('drizzle/0000_accounts.sql','utf8'))
+db.exec(readFileSync('drizzle/0001_archive.sql','utf8'))
 const env={ADMIN_EMAIL:'owner@example.org',DB:{prepare(q){
  const st=db.prepare(q)
  return {bind(...params){return {first:()=>st.get(...params),all:()=>({results:st.all(...params)}),run:()=>({meta:st.run(...params)})}}}
@@ -21,7 +22,13 @@ async function check(user,path,status,data){
  }
  return res.text()
 }
-await check('','/',200)
+assert.match(await check('','/',200), /target="_top" href="\/entrar"/)
+assert.ok((await check('','/entrar',200)).includes('target="_top" href="/signin-with-chatgpt?return_to=%2Fconta"'))
+assert.ok((await check('a','/entrar',200)).includes('target="_top" href="/conta"'))
+const foreign=await worker.fetch(new Request('https://example.org/registrar',{
+ method:'POST',headers:{origin:'https://other.example','oai-authenticated-user-id':'a','oai-authenticated-user-email':'a@example.org'},body:new URLSearchParams()
+}),env)
+assert.equal(foreign.status,403)
 await check('','/admin',401)
 await check('','/painel',401)
 assert.ok((await check('','/demonstracao',200)).includes('Matemática'))
@@ -52,6 +59,19 @@ await check('a','/diario?id='+id,403)
 await check('a','/painel?id='+id,403)
 await check('owner','/admin/alterar',303,{act:'resume',code,version:2})
 await check('a','/verificar?id='+id,200)
+await check('a','/remover?id='+id,409,{})
+await check('a','/remover?id='+id,303,{action:'archive'})
+await check('a','/remover?id='+id,409,{action:'archive'})
+await check('b','/restaurar?id='+id,404,{})
+for(const path of ['/verificar','/diario','/painel'])await check('a',path+'?id='+id,409)
+assert.ok((await check('a','/conta',200)).includes('Restaurar turma'))
+await check('a','/remover?id='+id,409,{action:'delete'})
+await check('a','/restaurar?id='+id,303,{})
+await check('a','/painel?id='+id,200)
+const idB=db.prepare("SELECT id FROM classes WHERE owner='b'").get().id
+await check('b','/remover?id='+idB,303,{action:'archive'})
+await check('b','/remover?id='+idB,303,{action:'delete',confirm:'EXCLUIR'})
+await check('b','/painel?id='+idB,404)
 db.exec("UPDATE teachers SET valid_until='2020-01-01'")
 await check('a','/diario?id='+id,403)
 await check('a','/painel?id='+id,403)

@@ -90,3 +90,12 @@ Se o valor bimestral corresponder a um dos três campos do portal, exporte as no
 ### Testes adicionais
 
 Execute `node scripts/grades-test.mjs` para verificar cálculos, leitura de CSV, transferência e duas folhas sintéticas. Valide fotos impressas, dispositivos móveis e a integração em homologação antes de uso efetivo.
+
+## Revisão de acesso e integridade
+
+- O login deve abrir no nível superior do navegador. A política de incorporação do aplicativo permite a própria origem e https://chatgpt.com. A tela de autenticação da hospedagem é anterior ao aplicativo. Para testar, abra /entrar em uma aba e depois confira /demonstracao na prévia autenticada.
+- Arquive uma turma quando precisar interromper o trabalho. Restaure em Minhas turmas para reutilizar o mesmo identificador e abrir a cópia .bt. Para excluir definitivamente, arquive primeiro, leia o aviso e digite EXCLUIR. Essa operação remove o identificador necessário para abrir a cópia no painel.
+- O painel valida os dados completos antes de substituir uma sessão por uma cópia. A restauração na conta requer validação online. Guarde a senha e verifique o download antes de sair.
+- A chamada admite até 150 alunos. O recorte de uma foto continua limitado a 100 linhas. CSV com cabeçalho deve seguir a ordem Nome;B1;B2;B3;B4.
+- Após a confirmação, o assistente volta a conferir os campos aprovados. Se o portal substituir os controles durante o preenchimento, o lote pode parar parcialmente preenchido. Confira o portal antes de gerar outro lote. Testes com mocks não substituem homologação.
+- O banco requer também drizzle/0001_archive.sql após 0000_accounts.sql. Turmas anteriores com archived nulo permanecem ativas.

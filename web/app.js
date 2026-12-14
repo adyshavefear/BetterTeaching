@@ -49,7 +49,7 @@ document.querySelectorAll('a[href^="#"]').forEach(a=>a.addEventListener('click',
 openPolicy()
 function loadClass(data,example=false){
   const a=data.alunos
-  if(!Array.isArray(a)||!a.length||a.length>1000||!a.every(x=>typeof x.id_aluno==='string'&&x.id_aluno&&typeof x.nome_oficial==='string'&&x.nome_oficial)||new Set(a.map(x=>x.id_aluno)).size!==a.length||![1,2,3,4].includes(data.bimestre)) throw Error('Arquivo de turma inválido.')
+  if(!Array.isArray(a)||!a.length||a.length>150||!a.every(x=>typeof x.id_aluno==='string'&&x.id_aluno&&typeof x.nome_oficial==='string'&&x.nome_oficial)||new Set(a.map(x=>x.id_aluno)).size!==a.length||![1,2,3,4].includes(data.bimestre)) throw Error('Arquivo de turma inválido.')
   if(typeof data.turma!=='string'||data.turma.length>500||a.some(x=>x.id_aluno.length>512||x.nome_oficial.length>512))throw Error()
   generation++
   discardImage()
@@ -93,7 +93,7 @@ for(const id of ['roster','photo']) $(id).onchange=async e=>{
       if(token!==generation){img.close();return}
       loadImage(img)
     }
-  }catch{alert('Não foi possível abrir o arquivo. Use JSON de até 2 MB ou foto JPEG, PNG ou WebP de até 15 MB.')}
+  }catch{alert('Não foi possível abrir o arquivo. Use JSON com até 150 alunos e 2 MB ou foto JPEG, PNG ou WebP de até 15 MB.')}
 }
 function syncEdges(){
   const [x,y,w,h]=box
@@ -157,7 +157,7 @@ $('read').onclick=()=>buildRows(false)
 function buildRows(manual){
   $('back').hidden=manual
   const {x,y,w,n,left,cw,rh}=manual?{n:turma.alunos.length}:geometry(),offset=manual?0:Number($('start').value)-1
-  if(first||!Number.isInteger(n)||n<1||n>100||!Number.isInteger(offset)||offset<0||offset+n>turma.alunos.length||rh<16||cw<14)return alert('Confira os dois cantos, a resolução, as linhas e o aluno inicial.')
+  if(first||!Number.isInteger(n)||n<1||n>(manual?150:100)||!Number.isInteger(offset)||offset<0||offset+n>turma.alunos.length||rh<16||cw<14)return alert('Confira os dois cantos, a resolução, as linhas e o aluno inicial.')
   $('list').replaceChildren();lines=[]
   for(let i=0;i<n;i++){
     const row=document.createElement('div');row.className='row'
@@ -202,6 +202,7 @@ function buildRows(manual){
 }
 $('back').onclick=()=>{if(!confirm('Refazer o recorte descarta as notas desta revisão. Continuar?'))return;$('setup').hidden=false;$('review').hidden=true;$('setup').focus()}
 $('save').onclick=async ()=>{
+  if(!lines.length||lines.some(l=>!l.check.checked))return
   const token=generation
   if(!demo){
     try{
@@ -246,7 +247,7 @@ if($('roster').dataset.authorized==='yes'){
   box.innerHTML='<summary>Trazer notas do painel por CSV</summary><p>Primeiro abra a chamada JSON do portal. Escolha o campo de destino conforme a regra da escola. O CSV contém uma nota por bimestre. Só importe se essa nota corresponder ao campo escolhido.</p><label>Campo no portal <select id="destination"><option value="">Escolha o campo</option><option value="1">Nota 1</option><option value="2">Nota 2</option><option value="3">Nota 3</option></select></label> <label>Notas do painel <input id="panelFile" type="file" accept=".csv"></label>'
   $('status').after(box)
   $('panelFile').onchange=async e=>{
-    const file=e.target.files[0],dest=Number($('destination').value),token=generation
+    const file=e.target.files[0],dest=Number($('destination').value),token=++generation
     e.target.value=''
     if(!file)return
     if(!turma||demo||!dest)return alert('Abra uma chamada do portal e selecione o campo de destino.')
@@ -254,7 +255,7 @@ if($('roster').dataset.authorized==='yes'){
       if(file.size>2000000)throw Error('Use um CSV de até 2 MB.')
       const {parseList,alignTerm}=await import('./tools.mjs')
       const rows=parseList(await file.text())
-      if(token!==generation)return
+      if(token!==generation||Number($('destination').value)!==dest)return
       const marks=alignTerm(rows,turma.alunos,turma.bimestre)
       if(!confirm('Substituir a revisão atual por '+marks.filter(x=>x!==null).length+' notas do '+turma.bimestre+'º bimestre no campo Nota '+dest+'?'))return
       generation++;discardImage();buildRows(true)

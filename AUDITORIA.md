@@ -49,3 +49,9 @@ Testes automatizados com banco SQLite em memória e identidades simuladas cobrem
 /painel exige sessão, titularidade da turma e acesso ativo. /demonstracao usa exemplos fictícios. A interface do painel não transmite nomes, notas, agendas ou imagens ao servidor. Esses dados permanecem na aba até descarte ou exportação. A cópia local usa Web Crypto com AES-GCM, salt e IV aleatórios e derivação PBKDF2-SHA-256, vinculada ao identificador da turma. Guardar a senha e manter acesso à turma são necessários para restaurar. CSV e impressão são saídas sem proteção criptográfica. A cópia não equivale a sincronização. A suspensão não revoga código já carregado, impressões ou arquivos já baixados.
 
 A correção exige seleção manual dos pontos, revisão visual ou entrada por teclado e confirmação antes de substituir uma nota. Não houve aferição em fotos de papel reais. Pendentes testes com impressão, iluminação diversa, leitores de tela, restauração em outros navegadores e verificação da política de retenção. O piloto permanece restrito a exemplos fictícios.
+
+## Revisão integrada de acesso e notas
+
+Foram verificados em ambiente de teste a política de incorporação das respostas do aplicativo, o destino de login, a rejeição de formulários de outra origem, o isolamento por titular e o ciclo arquivar, restaurar e excluir. O arquivamento conserva o ID. A exclusão definitiva invalida a restauração pela interface. A verificação do acesso na abertura da cópia não impede o uso de conteúdo previamente baixado.
+
+Na importação de cópias e de CSV, validações precedem a troca dos dados. Na correção de provas, a mudança de foto invalida o resultado anterior. O Python volta a validar os campos antes de escrever. Permanecem pendentes o teste autenticado no visualizador e a homologação do SIGEDUC real.
