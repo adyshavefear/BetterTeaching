@@ -19,3 +19,13 @@ button{font:inherit;font-weight:bold;padding:13px 24px;color:white;background:#1
 :focus-visible{outline:3px solid #183e79;outline-offset:3px}
 section b{display:block;font-size:31px;color:#123eab}
 footer{font-size:14px}
+nav,.check{display:flex;gap:12px;align-items:center;flex-wrap:wrap}
+.link{background:transparent;color:#123e86;padding:12px}
+.login{display:grid;gap:20px;max-width:460px}
+.check input{width:22px;height:22px;margin:0}
+button:disabled{cursor:wait;opacity:.7}
+[role=status]:not(:empty){margin:0 0 16px;font-weight:600}
+ul{padding:0;list-style:none}
+li{background:#fff;padding:18px;border-radius:14px;margin:10px 0;font-weight:600}
+.status{margin-bottom:20px}
+@media(max-width:620px){.inputs{grid-template-columns:1fr}main{padding-top:20px}header{gap:10px}}

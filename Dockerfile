@@ -10,7 +10,8 @@ WORKDIR /api
 COPY backend/pom.xml ./
 COPY backend/src/ src/
 COPY --from=web /web/dist/ src/main/resources/static/
-RUN mvn -B -ntp clean verify
+COPY infra/oracle/maven-mirror.xml /tmp/mirror.xml
+RUN mvn -B -ntp -s /tmp/mirror.xml clean verify || mvn -B -ntp -U clean verify
 
 FROM eclipse-temurin:21-jre
 WORKDIR /app

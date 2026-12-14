@@ -1,3 +1,4 @@
+import Portal from "./Portal"
 import {useEffect, useState, type FormEvent} from 'react'
 import {createRoot} from 'react-dom/client'
 import './style.css'
@@ -34,8 +35,8 @@ function Simulator() {
     } finally {setPending(false)}
   }
   return <>
-    <header><strong>BetterTeaching</strong><span>{online===null?'Conectando…':online?'● API disponível':'○ API indisponível'}</span></header>
-    <main>
+    <div className="status"><span>{online===null?'Conectando…':online?'● API disponível':'○ API indisponível'}</span></div>
+    <div>
       <small>ÁREA DO PROFESSOR　/　VERSÃO 2.0 EM DESENVOLVIMENTO</small>
       <h1>Quanto falta para a meta?</h1>
       <p>Simule quatro bimestres de mesmo peso. Deixe em branco as notas pendentes. Zero conta como nota.</p>
@@ -56,7 +57,7 @@ function Simulator() {
         </div>
       </section>}</div>
       <footer>Use valores fictícios. A simulação não grava notas nem altera o diário.</footer>
-    </main>
+    </div>
   </>
 }
-createRoot(document.getElementById('root')!).render(<Simulator/>)
+createRoot(document.getElementById('root')!).render(<Portal simulator={<Simulator/>} />)
