@@ -71,10 +71,26 @@ class AccountController {
         if (changed!=1) throw new ResponseStatusException(HttpStatus.CONFLICT);
     }
 
+    record Summary(String nome, int ano, String codigo, long matriculas, long lancadas, java.math.BigDecimal media) {}
+
     @GetMapping("/turmas")
-    List<Classroom> classes(Principal principal) {
-        return db.query("SELECT NM_TURMA,NU_ANO,CD_ORIGEM FROM TB_BT_TURMA WHERE ID_USUARIO=? ORDER BY NU_ANO DESC,NM_TURMA",
-            (rs,i)->new Classroom(rs.getString(1),rs.getInt(2),rs.getString(3)),service.owner(principal));
+    List<Summary> classes(Principal principal, @RequestParam(defaultValue="1") int bimestre,
+                          @RequestParam(defaultValue="1") int avaliacao) {
+        long owner = service.owner(principal);
+        if (bimestre < 1 || bimestre > 4 || avaliacao < 1 || avaliacao > 3)
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST);
+        return db.query("""
+            SELECT t.NM_TURMA, t.NU_ANO, t.CD_ORIGEM, COUNT(m.ID_MATRICULA),
+                   COUNT(n.VL_NOTA), ROUND(AVG(n.VL_NOTA), 2)
+            FROM TB_BT_TURMA t
+            LEFT JOIN TB_BT_MATRICULA m ON m.ID_TURMA = t.ID_TURMA
+            LEFT JOIN TB_BT_NOTA n ON n.ID_MATRICULA = m.ID_MATRICULA
+                AND n.NU_BIMESTRE = ? AND n.NU_AVALIACAO = ?
+            WHERE t.ID_USUARIO = ? AND t.FL_ARQUIVADA = 'N'
+            GROUP BY t.NM_TURMA, t.NU_ANO, t.CD_ORIGEM
+            ORDER BY t.NU_ANO DESC, t.NM_TURMA
+            """, (rs,i) -> new Summary(rs.getString(1),rs.getInt(2),rs.getString(3),
+                rs.getLong(4),rs.getLong(5),rs.getBigDecimal(6)), bimestre, avaliacao, owner);
     }
 
     @PostMapping("/turmas")

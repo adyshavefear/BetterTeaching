@@ -76,6 +76,12 @@ teacher.call(grades, [pending, {"chamada": 1, "aluno": "A01", "nota": 5}], expec
 assert [row["nota"] for row in teacher.call(page)] == [0, None, None]
 teacher.call(grades, [pending, dict(third, nota=0)], expected=201)
 assert [row["nota"] for row in teacher.call(page)] == [0, 8.5, 0]
+summary = teacher.call("turmas" + exam)[0]
+assert (summary["matriculas"], summary["lancadas"], summary["media"]) == (3, 3, 2.83)
+pending = teacher.call("turmas?bimestre=2&avaliacao=1")[0]
+assert pending["matriculas"] == 3 and pending["lancadas"] == 0 and pending["media"] is None
+assert other.call("turmas") == []
+teacher.call("turmas?bimestre=5", expected=400)
 account = teacher.call("conta")
 assert account["ativa"]
 admin.call("admin/professores/" + str(account["id"]), {

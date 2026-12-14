@@ -37,7 +37,7 @@ function Simulator() {
   return <>
     <div className="status"><span>{online===null?'Conectando…':online?'● API disponível':'○ API indisponível'}</span></div>
     <div>
-      <small>ÁREA DO PROFESSOR　/　VERSÃO 2.0 EM DESENVOLVIMENTO</small>
+      <small>Simulador de média</small>
       <h1>Quanto falta para a meta?</h1>
       <p>Simule quatro bimestres de mesmo peso. Deixe em branco as notas pendentes. Zero conta como nota.</p>
       <form onSubmit={simulate} onChange={()=>{setOutput(null);setMessage('')}}>
@@ -56,7 +56,7 @@ function Simulator() {
           <b>{output.necessaria===null?format(output.media):output.necessaria>10?'Acima de 10':format(output.necessaria)}</b>
         </div>
       </section>}</div>
-      <footer>Use valores fictícios. A simulação não grava notas nem altera o diário.</footer>
+      <p>A simulação não grava notas nem altera o diário.</p>
     </div>
   </>
 }

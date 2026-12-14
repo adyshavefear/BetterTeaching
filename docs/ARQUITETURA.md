@@ -103,3 +103,11 @@ O [guia do diário](DIARIO.md) inclui uma chamada de exemplo e um gerador de ima
 As rotas novas usam o mesmo prefixo da turma. POST /alunos/lote recebe uma lista de objetos com chamada e aluno. POST /notas/lote recebe bimestre e avaliacao como parâmetros e uma lista com chamada, aluno e nota. O servidor confere os dados independentemente da prévia. Cada lote aceita de 1 a 200 itens. Qualquer erro reverte as inserções da transação. O índice único de matrícula por turma e a chave primária de nota protegem contra inserções concorrentes. O lote de notas nunca atualiza registros existentes.
 
 Rode `make test` com Node 24, Maven e as dependências locais instaladas. O teste do GitHub Actions também executa os casos de conflito e reversão em Oracle real pelo script infra/oracle/smoke.py. Não execute esse script em um banco com dados reais. Ainda não há histórico de edições nem envio da nova interface para o portal escolar.
+
+## Direção visual e custos
+
+As referências do projeto para próximas páginas e painéis são [Land-book](https://land-book.com/), [Supahero](https://supahero.io/), [Pricing Pages](https://pricingpages.design/) e [Navbar Gallery](https://www.navbar.gallery/). Use a hierarquia de títulos e chamadas da Home, a navegação responsiva do Portal e os indicadores reutilizáveis do Dashboard. A ilustração é própria. DM Sans e Fraunces são empacotadas pelo Vite com as licenças disponíveis no rodapé. Não carregue scripts, fontes ou telemetria de serviços externos na interface.
+
+Mantenha o projeto sem custos contratados. Não cadastre cartões, contrate serviços ou ative recursos com cobrança por uso. O fluxo atual de testes usa o executor padrão em repositório público. Caso a visibilidade do repositório ou o tipo de executor mude, revise os custos antes de executar.
+
+A página pública usa dados fictícios na demonstração. O painel autenticado consulta GET /api/v1/turmas com os parâmetros bimestre e avaliacao. O servidor agrega apenas as turmas ativas do professor da sessão. A média é calculada por avaliação, incluindo notas zero e excluindo notas ausentes. A pendência é a diferença entre matrículas e notas registradas. O painel administrativo agrupa assinaturas ativas, suspensas e vencidas sem efetuar cobranças.

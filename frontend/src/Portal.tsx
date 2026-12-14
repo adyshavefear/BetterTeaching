@@ -1,8 +1,12 @@
+import Arrow from "./Arrow"
+import fontLicense from "./fontes.txt?url"
 import Diary from "./Diary"
-import {useEffect,useState,type FormEvent,type ReactNode} from 'react'
+import Home,{Brand} from './Home'
+import Dashboard,{Totals,type Classroom as Class} from './Dashboard'
+import {useRef,useEffect,useState,type FormEvent,type ReactNode} from 'react'
 
 type Account={login:string,id:number,perfil:string,validade:string,suspensa:boolean,ativa:boolean,versao:number}
-type Class={nome:string,ano:number,codigo:string}
+
 const teachers='/admin/professores'
 
 async function request(path:string, data?:object,method='POST'){
@@ -35,6 +39,10 @@ export default function Portal({simulator}:{simulator:ReactNode}){
   const [busy,setBusy]=useState(true)
   const [notice,setNotice]=useState('')
   const [showSimulator,setShowSimulator]=useState(false)
+  const dialog=useRef<HTMLDialogElement>(null)
+  const [menu,setMenu]=useState(false)
+  const [term,setTerm]=useState('1')
+  const [exam,setExam]=useState('1')
   const admin=account?.perfil==='ADMIN'
 
   async function refresh(){
@@ -42,7 +50,7 @@ export default function Portal({simulator}:{simulator:ReactNode}){
     const user=await request('/conta')
     setAccount(user)
     if(user?.perfil==='ADMIN')setUsers(await request(teachers))
-    else if(user?.ativa)setClasses(await request('/turmas'))
+    else if(user?.ativa)setClasses(await request('/turmas?bimestre='+term+'&avaliacao='+exam))
   }
   async function act(action:()=>Promise<void>,success=''){
     setBusy(true);setNotice('')
@@ -55,13 +63,13 @@ export default function Portal({simulator}:{simulator:ReactNode}){
       try{await refresh()}catch{setAccount(null)}
     }finally{setBusy(false)}
   }
-  useEffect(()=>{void act(async()=>{})},[])
+  useEffect(()=>{void act(async()=>{})},[term,exam])
   function submit(event:FormEvent<HTMLFormElement>){
     event.preventDefault()
     const form=event.currentTarget
     const values=Object.fromEntries(new FormData(form))
     void act(async()=>{
-      if(!account)await request('/login',new URLSearchParams(values as Record<string,string>))
+      if(!account){await request('/login',new URLSearchParams(values as Record<string,string>));setShowSimulator(false)}
       else if(admin)await request(teachers,values)
       else await request('/turmas',{...values,ano:Number(values.ano)})
       form.reset()
@@ -72,24 +80,52 @@ export default function Portal({simulator}:{simulator:ReactNode}){
     const data=new FormData(event.currentTarget)
     void act(()=>request(teachers+'/'+user.id,{validade:data.get('validade'),suspensa:data.has('suspensa'),versao:user.versao},'PUT'),'Assinatura atualizada.')
   }
+  function login(){setMenu(false);setNotice('');dialog.current?.showModal()}
+  function simulate(){
+    setMenu(false);setNotice('');setShowSimulator(!showSimulator);window.scrollTo(0,0)
+  }
+  const landing=!account&&!showSimulator
+  const message=<div role="status">{notice || (busy?'Aguarde…':'')}</div>
   return <>
-    <header><strong>BetterTeaching</strong><nav>
-      <button className="link" onClick={()=>{setShowSimulator(!showSimulator);setNotice('')}} disabled={busy}>
-        {showSimulator?'Voltar ao painel':'Simular média'}</button>
-      {account&&<button disabled={busy} onClick={()=>void act(async()=>{
-        await request('/logout',{});setAccount(null);setShowSimulator(false)
-      })}>Sair</button>}
-    </nav></header>
-    <main>
-      <div role="status">{notice || (busy?'Aguarde…':'')}</div>
-      {showSimulator?simulator:<>
-        <small>{account?account.login.toUpperCase():'ÁREA RESTRITA'}</small>
-        <h1>{!account?'Acesse seu diário':admin?'Professores':selected?.nome??'Minhas turmas'}</h1>
-        {!account?<form onSubmit={submit} className="login">
+    <a className="skip" href="#principal">Ir ao conteúdo</a>
+    <header><Brand/>
+      <nav aria-label="Principal" className={menu?'expanded':''}>
+        {landing&&<>
+          <a href="#recursos" onClick={()=>setMenu(false)}>Recursos</a>
+          <a href="#demonstracao" onClick={()=>setMenu(false)}>Demonstração</a>
+        </>}
+        <button className="link" onClick={simulate} disabled={busy}>
+          {showSimulator?(account?'Voltar ao painel':'Voltar ao início'):'Simular média'}</button>
+      </nav>
+      <div className="actions">
+        <button className="menu" aria-expanded={menu} onClick={()=>setMenu(!menu)}>{menu?'Fechar':'Menu'}</button>
+        {account?<button disabled={busy} onClick={()=>void act(async()=>{
+          await request('/logout',{});setAccount(null);setShowSimulator(false);setMenu(false)
+        })}>Sair</button>:<button onClick={login} disabled={busy}>Entrar <Arrow/></button>}
+      </div>
+    </header>
+    <main id="principal" className={landing?'home':'workspace'}>
+      {!account&&<dialog ref={dialog} aria-labelledby="loginTitle" onClose={()=>setNotice('')}>
+        <div className="row"><h2 id="loginTitle">Acesse seu diário</h2>
+          <button className="link" aria-label="Fechar login" onClick={()=>dialog.current?.close()}>×</button>
+        </div>
+        <form onSubmit={submit} className="login">
+          {message}
           <label>Usuário<input required name="username" autoComplete="username" maxLength={40}/></label>
           <label>Senha<input required name="password" type="password" autoComplete="current-password"/></label>
           <button disabled={busy}>Entrar</button>
-        </form>:admin?<>
+        </form>
+        <p>Ambiente de desenvolvimento. Use apenas dados fictícios.</p>
+      </dialog>}
+      {account&&message}
+      {!account&&!dialog.current?.open&&notice&&<p role="alert">{notice}</p>}
+      <div hidden={showSimulator}>
+      {!account?<Home login={login} simulate={simulate}/>:<>
+        <small>{admin?'Administração':'Área do professor'} · {account.login}</small>
+        <h1>{admin?'Professores':selected?.nome??'Minhas turmas'}</h1>
+        {admin?<>
+          <Totals items={['Ativas','Suspensas','Vencidas'].map((label,index)=>[label,users.filter(u=>(u.suspensa?1:u.ativa?0:2)===index).length])}/>
+
           <form onSubmit={submit}>
             <fieldset><legend>Novo professor</legend>
               <p>Use letras minúsculas e números no usuário. A senha deve ter pelo menos 12 caracteres.</p>
@@ -111,20 +147,27 @@ export default function Portal({simulator}:{simulator:ReactNode}){
               <button disabled={busy}>Salvar assinatura</button>
             </fieldset>
           </form>)}
-        </>:!account.ativa?<p>Assinatura {account.suspensa?'suspensa':'vencida'}. Procure o administrador para liberar o acesso.</p>:selected?<><button onClick={()=>setSelected(null)}>Voltar às turmas</button>
-          <Diary code={selected.codigo} request={request}/></>:<>
+        </>:!account.ativa?<p>Assinatura {account.suspensa?'suspensa':'vencida'}. Procure o administrador para liberar o acesso.</p>:selected?<><button onClick={()=>void act(async()=>{})}>Voltar às turmas</button>
+          <Diary initialTerm={term} initialExam={exam} code={selected.codigo} request={request}/></>:<>
           <p>Assinatura válida até {account.validade.split('-').reverse().join('/')}</p>
+          <fieldset disabled={busy} className="filters">
+            <label>Bimestre<select value={term} onChange={e=>setTerm(e.target.value)}>{[1,2,3,4].map(n=><option key={n}>{n}</option>)}</select></label>
+            <label>Avaliação<select value={exam} onChange={e=>setExam(e.target.value)}>{[1,2,3].map(n=><option key={n}>{n}</option>)}</select></label>
+          </fieldset>
+          <Dashboard classes={classes} open={c=>{setNotice('');setSelected(c);window.scrollTo(0,0)}}/>
           <form onSubmit={submit}>
+            <h2>Nova turma</h2>
             <div className="inputs">
               <label>Nome da turma<input name="nome" required maxLength={60} placeholder="Ex. 8º A"/></label>
               <label>Ano letivo<input name="ano" type="number" min={1900} max={9999} required defaultValue={new Date().getFullYear()}/></label>
             </div>
             <button disabled={busy}>Criar turma</button>
           </form>
-          {classes.length===0?<p>Nenhuma turma cadastrada.</p>:<ul>{classes.map(c=><li key={c.codigo}><button className="link" onClick={()=>{setNotice('');setSelected(c)}}>{c.nome} · {c.ano}</button></li>)}</ul>}
         </>}
-        <footer>Ambiente de desenvolvimento · Use apenas dados fictícios.</footer>
       </>}
+      </div>
+      {showSimulator&&simulator}
+      <footer><Brand/><a href={fontLicense}>Licenças das fontes</a><span>Ambiente de desenvolvimento · Use apenas dados fictícios.</span></footer>
     </main>
   </>
 }

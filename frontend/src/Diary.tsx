@@ -3,12 +3,12 @@ import {useEffect,useState,type FormEvent} from 'react'
 import RosterImport from './diary/RosterImport'
 import PhotoReview from './diary/PhotoReview'
 import type {Entry,Student} from './diary/roster'
-type Props={code:string,request:(path:string,data?:object,method?:string)=>Promise<any>}
+type Props={code:string,initialTerm:string,initialExam:string,request:(path:string,data?:object,method?:string)=>Promise<any>}
 const today=()=>new Intl.DateTimeFormat('sv-SE',{timeZone:'America/Sao_Paulo'}).format(new Date())
 
-export default function Diary({code,request}:Props){
-  const [term,setTerm]=useState('1')
-  const [exam,setExam]=useState('1')
+export default function Diary({code,request,initialTerm,initialExam}:Props){
+  const [term,setTerm]=useState(initialTerm)
+  const [exam,setExam]=useState(initialExam)
   const [date,setDate]=useState(today)
   const [rows,setRows]=useState<Entry[]>([])
   const [busy,setBusy]=useState(true)
