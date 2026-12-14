@@ -50,3 +50,10 @@ assert.throws(()=>parseList('"Ana;5;9;7;0'))
 const quoted=[{name:'Ana; "Lima"',grades:[0,2,7.5,null]}]
 assert.deepEqual(parseList(csv(quoted)),quoted)
 console.log('OK: validação integral das cópias, cabeçalhos e nomes CSV entre aspas')
+import {studentReport} from '../web/tools.mjs'
+const reportData={students:[{name:'Aluno A',grades:[6,7,8,null]},{name:'Aluno B',grades:[0,0,null,null]}],target:7,days:{'2026-12-01':['P','F'],'2026-12-02':['','P']}}
+assert.deepEqual(studentReport(reportData,0),{name:'Aluno A',grades:[6,7,8,null],marks:['P',''],remaining:7,present:1,missed:0})
+assert.equal(studentReport(reportData,1).missed,1)
+assert.equal(studentReport(reportData,-1),null)
+assert.equal(studentReport(reportData,2),null)
+console.log('OK: boletim individual e isolamento entre alunos')

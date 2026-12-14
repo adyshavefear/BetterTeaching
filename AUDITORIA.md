@@ -55,3 +55,7 @@ A correção exige seleção manual dos pontos, revisão visual ou entrada por t
 Foram verificados em ambiente de teste a política de incorporação das respostas do aplicativo, o destino de login, a rejeição de formulários de outra origem, o isolamento por titular e o ciclo arquivar, restaurar e excluir. O arquivamento conserva o ID. A exclusão definitiva invalida a restauração pela interface. A verificação do acesso na abertura da cópia não impede o uso de conteúdo previamente baixado.
 
 Na importação de cópias e de CSV, validações precedem a troca dos dados. Na correção de provas, a mudança de foto invalida o resultado anterior. O Python volta a validar os campos antes de escrever. Permanecem pendentes o teste autenticado no visualizador e a homologação do SIGEDUC real.
+
+## Planilhas e boletins
+
+O leitor .xlsx processa localmente os XMLs do arquivo, com limites para tamanho, número de entradas e descompressão. Rejeita fórmulas e não resolve relacionamentos externos. A planilha exportada contém nomes e notas sem criptografia. O boletim mostra um aluno por vez. A frequência ignora chamadas sem marcação. Verifique o conteúdo na prévia de impressão. Os testes automatizados não substituem homologação de documentos físicos e navegadores móveis.

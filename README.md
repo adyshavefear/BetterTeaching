@@ -99,3 +99,11 @@ Execute `node scripts/grades-test.mjs` para verificar cálculos, leitura de CSV,
 - A chamada admite até 150 alunos. O recorte de uma foto continua limitado a 100 linhas. CSV com cabeçalho deve seguir a ordem Nome;B1;B2;B3;B4.
 - Após a confirmação, o assistente volta a conferir os campos aprovados. Se o portal substituir os controles durante o preenchimento, o lote pode parar parcialmente preenchido. Confira o portal antes de gerar outro lote. Testes com mocks não substituem homologação.
 - O banco requer também drizzle/0001_archive.sql após 0000_accounts.sql. Turmas anteriores com archived nulo permanecem ativas.
+
+## Excel, boletim e leitura de caderno
+
+- Em **Arquivos**, baixe o modelo Excel. Edite uma única aba visível, com Nome, B1, B2, B3 e B4 nas células A1 a E1. Aceita .xlsx de até 2 MB e 150 alunos, notas de 0 a 10 com uma casa decimal. Use valores simples. Fórmulas, mesclagens e linhas de dados ocultas são recusadas. Não use datas ou percentuais nas colunas de nota, pois a leitura considera o valor interno da célula. O formato antigo .xls não é suportado. Importar substitui a lista, notas e frequência após confirmação. Salve a cópia .bt antes de substituir a turma.
+- Exporte o arquivo Excel no painel e selecione **Trazer notas do painel por Excel ou CSV** no diário, depois de abrir o JSON do portal. A validação exige a mesma chamada, sem homônimos. Escolha o campo apenas se ele corresponder à nota do bimestre. A planilha contém dados em texto aberto.
+- Em **Boletim individual**, escolha o aluno pelo nome e pela posição na chamada. Confira notas, meta, projeção e frequência. Em **Imprimir ou salvar PDF**, use a opção de PDF do navegador. Verifique o destinatário e a prévia antes de compartilhar.
+- O leitor usa contraste local e suavização dos recortes. Sugestões continuam dependendo de exemplos conferidos na foto. Diferenças pequenas entre candidatos fazem o campo ficar vazio. Sombras e caligrafias variadas ainda precisam de validação com fotos físicas.
+- Testes adicionais com Node 24 e Python 3 em `node scripts/excel-test.mjs`, `node scripts/grades-test.mjs` e `node test_reader.js`. Os testes Node usam um adaptador XML de teste com a biblioteca padrão do Python. No site o leitor utiliza DOMParser e DecompressionStream do navegador.

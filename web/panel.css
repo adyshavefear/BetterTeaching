@@ -40,3 +40,15 @@ header,aside,button,#status,form,dialog,.skip,small{display:none!important}
 .layout,article,.scroll{display:block;padding:0;overflow:visible;border:0;box-shadow:none;background:white;color:black}
 input,p,th,td{padding:2px!important;min-height:0;background:white!important;color:black!important;border:none;font-size:11pt}input[inputmode],th{min-width:0;width:45px}tr{break-inside:avoid;border-bottom:1px solid #ccc}
 }
+.terms{display:grid;grid-template-columns:repeat(auto-fit,minmax(125px,1fr));gap:12px}
+.terms div{background:var(--pale);padding:16px;border-radius:14px}
+.terms strong{display:block;font-size:28px;color:var(--accent)}
+#card h3{font-size:22px;margin-bottom:6px}
+#person{min-width:min(100%,260px)}
+button:disabled{opacity:.6;cursor:default}
+@media print{
+.choose,body:not(.printing) section[hidden]{display:none!important}
+#card,.terms strong,.terms div,#individual h2,#title{color:black!important}
+.terms div{border:1px solid #777}
+#individual{break-inside:avoid}
+}

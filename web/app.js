@@ -244,7 +244,7 @@ names.forEach((name,i)=>{
 
 if($('roster').dataset.authorized==='yes'){
   const box=document.createElement('details')
-  box.innerHTML='<summary>Trazer notas do painel por CSV</summary><p>Primeiro abra a chamada JSON do portal. Escolha o campo de destino conforme a regra da escola. O CSV contém uma nota por bimestre. Só importe se essa nota corresponder ao campo escolhido.</p><label>Campo no portal <select id="destination"><option value="">Escolha o campo</option><option value="1">Nota 1</option><option value="2">Nota 2</option><option value="3">Nota 3</option></select></label> <label>Notas do painel <input id="panelFile" type="file" accept=".csv"></label>'
+  box.innerHTML='<summary>Trazer notas do painel por Excel ou CSV</summary><p>Primeiro abra a chamada JSON do portal. Escolha o campo de destino conforme a regra da escola. A planilha contém uma nota por bimestre. Só importe se essa nota corresponder ao campo escolhido.</p><label>Campo no portal <select id="destination"><option value="">Escolha o campo</option><option value="1">Nota 1</option><option value="2">Nota 2</option><option value="3">Nota 3</option></select></label> <label>Notas do painel <input id="panelFile" type="file" accept=".csv,.xlsx"></label>'
   $('status').after(box)
   $('panelFile').onchange=async e=>{
     const file=e.target.files[0],dest=Number($('destination').value),token=++generation
@@ -252,9 +252,11 @@ if($('roster').dataset.authorized==='yes'){
     if(!file)return
     if(!turma||demo||!dest)return alert('Abra uma chamada do portal e selecione o campo de destino.')
     try{
-      if(file.size>2000000)throw Error('Use um CSV de até 2 MB.')
+      if(file.size>2000000)throw Error('Use Excel ou CSV de até 2 MB.')
       const {parseList,alignTerm}=await import('./tools.mjs')
-      const rows=parseList(await file.text())
+      const rows=file.name.toLowerCase().endsWith('.xlsx')
+        ?await (await import('./excel.mjs')).excelRows(new Uint8Array(await file.arrayBuffer()))
+        :parseList(await file.text())
       if(token!==generation||Number($('destination').value)!==dest)return
       const marks=alignTerm(rows,turma.alunos,turma.bimestre)
       if(!confirm('Substituir a revisão atual por '+marks.filter(x=>x!==null).length+' notas do '+turma.bimestre+'º bimestre no campo Nota '+dest+'?'))return

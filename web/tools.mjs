@@ -113,3 +113,11 @@ export function alignTerm(students,roster,term){
   if(marks.every(x=>x===null))throw Error('Não há notas nesse bimestre.')
   return marks
 }
+
+export function studentReport(state,index){
+  if(!Number.isInteger(index)||index<0||index>=state.students.length)return null
+  const {name,grades}=state.students[index]
+  const marks=Object.values(state.days).map(day=>day[index])
+  return {name,grades,marks,remaining:needed(grades,state.target),
+    present:marks.filter(v=>v==='P').length,missed:marks.filter(v=>v==='F').length}
+}

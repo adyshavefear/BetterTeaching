@@ -1,4 +1,5 @@
-import {validatePanel,grade,average,needed,parseList,csv,score,bubble,scan,letters} from './tools.mjs'
+import {studentReport,validatePanel,grade,average,needed,parseList,csv,score,bubble,scan,letters} from './tools.mjs'
+import {excelRows,workbook} from './excel.mjs'
 const $=id=>document.getElementById(id)
 const group=document.body.dataset.class, demo=group==='demo'
 const today=new Intl.DateTimeFormat('sv-SE',{timeZone:'America/Sao_Paulo'}).format(new Date())
@@ -10,7 +11,7 @@ const blank=()=>({students:[],days:{},events:[],target:7})
 let state=blank(),dirty=false,revision=0,importVersion=0,vaultVersion=0,photoVersion=0
 if(demo){
   $('import').closest('label').hidden=true
-  $('export').hidden=true
+  $('export').hidden=$('exportX').hidden=true
   $('image').closest('label').hidden=true
   $('kind').textContent='DEMONSTRAÇÃO · DADOS FICTÍCIOS'
   $('diary').hidden=true
@@ -32,6 +33,7 @@ function show(id){
   if(id==='overview')overview()
   if(id==='grades')renderGrades()
   if(id==='attendance')attendance()
+  if(id==='individual')reportOptions()
   if(id==='agenda')events()
   if(id==='exam')resetResult()
   $('workspace').focus();window.scrollTo(0,0)
@@ -81,6 +83,30 @@ $('add').onsubmit=e=>{
 $('apply').onclick=()=>{
   try{const n=grade($('target').value);if(!n)throw Error('Meta deve ser positiva.');state.target=n;changed();renderGrades()}catch(e){alert(e.message)}
 }
+function reportOptions(){
+  $('person').replaceChildren(new Option('Escolha um aluno',''),...state.students.map((s,i)=>new Option((i+1)+' · '+s.name,i)))
+  $('person').disabled=!state.students.length
+  individual()
+}
+function individual(){
+  const index=$('person').value
+  const student=index===''?null:studentReport(state,Number(index))
+  $('printOne').disabled=!student
+  if(!student){
+    $('card').innerHTML=state.students.length?'<p>Selecione uma linha para ver o boletim.</p>':empty()
+    return
+  }
+  const {grades,name,marks,remaining,present,missed}=student
+  const projection=remaining===null?(average(grades)>=state.target?'Meta atingida.':'Média abaixo da meta.'):remaining>10?'A meta exige mais de 10 nos períodos restantes. Consulte a regra de recuperação.':'Média mínima nos bimestres restantes: '+fmt(remaining)+'.'
+  $('card').innerHTML='<h3>'+esc(name)+'</h3><p>Chamada nº '+(Number(index)+1)+' · Meta anual '+fmt(state.target)+'</p>'+
+    '<div class="terms">'+grades.map((v,i)=>'<div>'+(i+1)+'º bimestre<strong>'+fmt(v)+'</strong></div>').join('')+'</div>'+
+    '<h3>'+(remaining===null?'Média anual':'Média parcial')+' · '+fmt(average(grades))+'</h3><p>'+projection+'</p>'+
+    '<p>Quatro bimestres de mesmo peso. O traço representa nota pendente e fica fora da média parcial.</p>'+
+    '<h3>Frequência · '+percentage(marks)+'</h3><p>Presenças: '+present+' · Faltas: '+missed+' · Chamadas sem registro: '+(marks.length-present-missed)+'</p>'+
+    '<p>Resumo para conferência do professor. Não substitui o boletim oficial.</p>'
+}
+$('person').onchange=individual
+$('printOne').onclick=()=>{if($('person').value!=='')window.print()}
 $('report').onclick=()=>{document.body.classList.remove('printing');window.print()}
 function attendance(){
   const day=$('date').value
@@ -124,15 +150,25 @@ async function verify(){
 }
 $('example').onclick=()=>download(csv(parseList(example)),'modelo.csv')
 $('export').onclick=async()=>{try{await verify();download(csv(state.students),'notas.csv')}catch(e){alert(e.message)}}
+$('modelX').onclick=()=>download(workbook(parseList(example)),'modelo.xlsx')
+$('exportX').onclick=async()=>{
+  try{
+    if(!state.students.length)return alert('Inclua alunos antes de exportar.')
+    await verify()
+    download(workbook(state.students),'notas.xlsx')
+  }catch(e){alert(e.message)}
+}
 $('import').onchange=async e=>{
   const file=e.target.files[0];e.target.value=''
   if(!file)return
   const token=++importVersion,version=revision
   try{
-    if(file.size>2000000)throw Error()
-    const text=await file.text()
+    if(file.size>2000000)throw Error('O arquivo ultrapassa 2 MB.')
+    const excel=file.name.toLowerCase().endsWith('.xlsx')
+    const text=excel?'':await file.text()
     let students
-    if(file.name.toLowerCase().endsWith('.json')){
+    if(excel)students=await excelRows(new Uint8Array(await file.arrayBuffer()))
+    else if(file.name.toLowerCase().endsWith('.json')){
       students=JSON.parse(text).alunos.map(a=>{
         if(typeof a.nome_oficial!=='string'||!a.nome_oficial.trim()||a.nome_oficial.length>100)throw Error()
         return {name:a.nome_oficial,grades:Array(4).fill(null)}
@@ -140,10 +176,11 @@ $('import').onchange=async e=>{
       if(!students.length||students.length>150)throw Error()
     }else students=parseList(text)
     if(token!==importVersion||version!==revision)return
-    if((state.students.length||key)&&!confirm('Substituir alunos, notas e frequência e descartar a prova em andamento?'))return
+    const count=students.flatMap(s=>s.grades).filter(n=>n!==null).length
+    if(!confirm('Importar '+students.length+' alunos e '+count+' notas?'+((state.students.length||key)?' A lista atual, as notas, a frequência e a prova em andamento serão substituídas.':'')))return
     clearExam()
     state.students=students;state.days={};changed();show('grades')
-  }catch{alert('Confira o formato, o limite de 2 MB e o máximo de 150 alunos.')}
+  }catch(e){alert(e.constructor===Error&&e.message?e.message:'Confira o formato, o limite de 2 MB e o máximo de 150 alunos.')}
 }
 $('wipe').onclick=()=>{if(confirm('Descartar todo o painel desta aba, inclusive fotos e agenda?')){dirty=false;location.reload()}}
 let restoreFile=null
@@ -196,7 +233,7 @@ function clearExam(){
   photoVersion++
   key='';picture=null;points=[]
   $('key').value='';$('prepared').hidden=true
-  for(const id of ['gradeTable','roll','attention','metrics','chart','events','upcoming'])$(id).replaceChildren()
+  for(const id of ['card','person','gradeTable','roll','attention','metrics','chart','events','upcoming'])$(id).replaceChildren()
   $('newName').value='';$('task').value=''
   $('answers').replaceChildren();$('student').replaceChildren()
   canvas.width=1;canvas.hidden=true

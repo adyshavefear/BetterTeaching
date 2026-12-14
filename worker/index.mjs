@@ -30,7 +30,7 @@ async function handle(req,env){
   const error=(message,status=400)=>page('Não foi possível continuar','<p>'+message+'</p><a class="btn" href="/conta">Voltar à conta</a>',status)
   const panel=(id,title)=>send(assets['panel.html'].replace('CLASS_ID',id).replace('CLASS_TITLE',()=>esc(title)))
   if(!post&&path==='/demonstracao')return panel('demo','Matemática · 8º A')
-  if(!post&&['/panel.css','/panel.mjs','/tools.mjs','/style.css','/reader.js','/app.js'].includes(path))return send(assets[path.slice(1)],200,path.endsWith('css')?'text/css':'text/javascript')
+  if(!post&&['/panel.css','/panel.mjs','/excel.mjs','/tools.mjs','/style.css','/reader.js','/app.js'].includes(path))return send(assets[path.slice(1)],200,path.endsWith('css')?'text/css':'text/javascript')
   if(!post&&path==='/')return send(assets['index.html'].replace('id="roster"','id="roster" disabled').replace('<label class="btn">Abrir lista','<label hidden class="btn">Abrir lista'))
   if(!post&&path==='/entrar')return page('Entrar no diário','<p>Use sua conta pessoal do ChatGPT. O BetterTeaching não recebe sua senha. Cada professor acessa apenas as próprias turmas.</p><a class="btn" target="_top" href="'+(signed?'/conta':signIn)+'">'+(signed?'Continuar para minhas turmas':'Entrar com ChatGPT')+'</a><p>Após o primeiro acesso, informe seu código ao administrador para a ativação manual.</p>')
   if(!signed)return path==='/conta'&&!post?redirect('/entrar'):send('Login necessário',401)
