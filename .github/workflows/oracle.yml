@@ -2,7 +2,7 @@ name: Oracle Free
 on:
   push:
     branches: [develop]
-    paths: ['backend/**', 'frontend/**', 'web/reader.js', 'test_reader.js', 'infra/**', 'compose.yaml', 'Dockerfile', '.dockerignore', 'Makefile', '.github/workflows/oracle.yml']
+    paths: ['backend/**', 'frontend/**', 'web/reader.js', 'web/excel.mjs', 'web/tools.mjs', 'test_reader.js', 'infra/**', 'compose.yaml', 'Dockerfile', '.dockerignore', 'Makefile', '.github/workflows/oracle.yml']
   workflow_dispatch:
 permissions:
   contents: read
@@ -31,7 +31,7 @@ jobs:
           make oracle-check CHECK_SQL=infra/oracle/check-persistence.sql
       - name: Diagnóstico da aplicação
         if: failure()
-        run: docker compose --env-file infra/oracle/.env logs --tail 100 app
+        run: docker compose --env-file infra/oracle/.env logs --tail 320 app
       - name: Remover banco efêmero do runner
         if: always()
         run: docker compose --env-file infra/oracle/.env down -v

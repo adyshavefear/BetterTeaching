@@ -104,7 +104,12 @@ public class DiaryService {
             INSERT INTO TB_BT_HISTORICO (ID_MATRICULA,ID_AUTOR,DS_CAMPO,VL_ANTERIOR,VL_NOVO)
             SELECT m.ID_MATRICULA,t.ID_USUARIO,?,?,? FROM TB_BT_MATRICULA m
             JOIN TB_BT_TURMA t ON t.ID_TURMA=m.ID_TURMA WHERE m.ID_MATRICULA=?
-            """,field,before,after,id);
+            """, ps -> {
+                ps.setString(1,field);
+                ps.setString(2,before);
+                ps.setString(3,after);
+                ps.setLong(4,id);
+            });
     }
 
     private void validateGrade(BigDecimal value) {
