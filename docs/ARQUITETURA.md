@@ -111,3 +111,11 @@ As referências do projeto para próximas páginas e painéis são [Land-book](h
 Mantenha o projeto sem custos contratados. Não cadastre cartões, contrate serviços ou ative recursos com cobrança por uso. O fluxo atual de testes usa o executor padrão em repositório público. Caso a visibilidade do repositório ou o tipo de executor mude, revise os custos antes de executar.
 
 A página pública usa dados fictícios na demonstração. O painel autenticado consulta GET /api/v1/turmas com os parâmetros bimestre e avaliacao. O servidor agrega apenas as turmas ativas do professor da sessão. A média é calculada por avaliação, incluindo notas zero e excluindo notas ausentes. A pendência é a diferença entre matrículas e notas registradas. O painel administrativo agrupa assinaturas ativas, suspensas e vencidas sem efetuar cobranças.
+
+### Aplicação da identidade visual
+
+A página inicial apresenta a demonstração antes da lista de recursos. A composição usa um título central com destaque em Fraunces, navegação em DM Sans e paisagem vetorial original. A abertura do Tally no Supahero e o menu do OnCourse AI na Navbar Gallery orientaram essa escolha. A hierarquia de indicadores se inspira nas colunas do URLbox na Pricing Pages. O Land-book foi consultado por meio de uma [captura pública](https://www.usetools.design/tools/land-book). As galerias servem como referências visuais e não são dependências da aplicação.
+
+Use o azul escuro para texto e o azul intenso para ações. No painel docente, os blocos azul, verde e âmbar identificam matrículas, lançamentos e pendências, sempre com rótulo e valor. A demonstração permite trocar de avaliação e filtrar as turmas. Suas três avaliações são fictícias e ficam em Home.tsx. A tela autenticada usa os dados do servidor.
+
+Para revisar uma alteração visual, confira as larguras de 320, 390, 768, 800, 1024 e 1440 pixels. Verifique o menu por toque, Tab e Escape, a abertura do login, a troca da avaliação, os filtros e a ausência de requisições externas.

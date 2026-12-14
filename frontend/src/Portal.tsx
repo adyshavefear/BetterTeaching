@@ -40,6 +40,7 @@ export default function Portal({simulator}:{simulator:ReactNode}){
   const [notice,setNotice]=useState('')
   const [showSimulator,setShowSimulator]=useState(false)
   const dialog=useRef<HTMLDialogElement>(null)
+  const menuButton=useRef<HTMLButtonElement>(null)
   const [menu,setMenu]=useState(false)
   const [term,setTerm]=useState('1')
   const [exam,setExam]=useState('1')
@@ -88,17 +89,19 @@ export default function Portal({simulator}:{simulator:ReactNode}){
   const message=<div role="status">{notice || (busy?'Aguarde…':'')}</div>
   return <>
     <a className="skip" href="#principal">Ir ao conteúdo</a>
-    <header><Brand/>
-      <nav aria-label="Principal" className={menu?'expanded':''}>
+    <header onKeyDown={e=>{if(e.key==='Escape'&&menu){setMenu(false);menuButton.current?.focus()}}} onBlur={e=>{if(!e.currentTarget.contains(e.relatedTarget))setMenu(false)}}>
+      <Brand/>
+      <button ref={menuButton} className="menu" aria-expanded={menu} aria-controls="main-nav" onClick={()=>setMenu(!menu)}>{menu?'Fechar':'Menu'}</button>
+      <nav id="main-nav" aria-label="Principal" className={menu?'expanded':''}>
         {landing&&<>
-          <a href="#recursos" onClick={()=>setMenu(false)}>Recursos</a>
           <a href="#demonstracao" onClick={()=>setMenu(false)}>Demonstração</a>
+          <a href="#recursos" onClick={()=>setMenu(false)}>Recursos</a>
         </>}
         <button className="link" onClick={simulate} disabled={busy}>
           {showSimulator?(account?'Voltar ao painel':'Voltar ao início'):'Simular média'}</button>
       </nav>
       <div className="actions">
-        <button className="menu" aria-expanded={menu} onClick={()=>setMenu(!menu)}>{menu?'Fechar':'Menu'}</button>
+
         {account?<button disabled={busy} onClick={()=>void act(async()=>{
           await request('/logout',{});setAccount(null);setShowSimulator(false);setMenu(false)
         })}>Sair</button>:<button onClick={login} disabled={busy}>Entrar <Arrow/></button>}
@@ -106,6 +109,7 @@ export default function Portal({simulator}:{simulator:ReactNode}){
     </header>
     <main id="principal" className={landing?'home':'workspace'}>
       {!account&&<dialog ref={dialog} aria-labelledby="loginTitle" onClose={()=>setNotice('')}>
+        <Brand/>
         <div className="row"><h2 id="loginTitle">Acesse seu diário</h2>
           <button className="link" aria-label="Fechar login" onClick={()=>dialog.current?.close()}>×</button>
         </div>
