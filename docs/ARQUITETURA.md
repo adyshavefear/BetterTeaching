@@ -86,4 +86,20 @@ A API resolve a turma pelo código e pelo professor da sessão. O aluno é local
 | PUT /notas | Gravar uma nota da chamada em um bimestre e avaliação |
 | PUT /frequencia | Gravar presença ou falta da chamada em uma data |
 
-Os lançamentos são manuais e podem ser corrigidos. Ainda não há histórico de edições, importação de fotos nesta interface ou envio ao portal escolar. O simulador é independente do diário.
+### Importação e conferência
+
+O [guia do diário](DIARIO.md) inclui uma chamada de exemplo e um gerador de imagem sintética. O piloto e a aplicação React compartilham o leitor de traços em `web/reader.js`. O Vite o incorpora no build por meio do módulo virtual:reader. Não há envio de arquivo de imagem ou CSV ao servidor.
+
+| Componente | Responsabilidade |
+| --- | --- |
+| frontend/src/Diary.tsx | Filtros, estado da consulta, resumo e atualização após gravação |
+| frontend/src/diary/roster.ts | Leitura da chamada, ordenação e validação de duplicidade |
+| frontend/src/diary/RosterImport.tsx | Arquivo, colagem e prévia das matrículas |
+| frontend/src/diary/PhotoReview.tsx | Recorte local, revisão das sugestões e confirmação |
+| access/DiaryController | Rotas HTTP e tradução de duplicidade em conflito HTTP 409 |
+| academic/DiaryService | Regras do diário, validação de matrícula, JDBC e transações |
+| access/AccountService | Identidade da sessão, situação da assinatura e professor responsável |
+
+As rotas novas usam o mesmo prefixo da turma. POST /alunos/lote recebe uma lista de objetos com chamada e aluno. POST /notas/lote recebe bimestre e avaliacao como parâmetros e uma lista com chamada, aluno e nota. O servidor confere os dados independentemente da prévia. Cada lote aceita de 1 a 200 itens. Qualquer erro reverte as inserções da transação. O índice único de matrícula por turma e a chave primária de nota protegem contra inserções concorrentes. O lote de notas nunca atualiza registros existentes.
+
+Rode `make test` com Node 24, Maven e as dependências locais instaladas. O teste do GitHub Actions também executa os casos de conflito e reversão em Oracle real pelo script infra/oracle/smoke.py. Não execute esse script em um banco com dados reais. Ainda não há histórico de edições nem envio da nova interface para o portal escolar.

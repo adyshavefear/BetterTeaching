@@ -44,3 +44,5 @@ Wallet_*/
 
 !/Dockerfile
 !/.dockerignore
+
+!/docs/exemplos/chamada.csv

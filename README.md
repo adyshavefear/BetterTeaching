@@ -12,6 +12,8 @@ Abra [BetterTeaching](http://127.0.0.1:8080). Entre como **admin** com a senha g
 
 A aplicação permite cadastrar professores, controlar a validade e a suspensão das assinaturas, cadastrar turmas e matrículas por professor, lançar notas, registrar frequência e simular médias. Use apenas dados fictícios.
 
+No diário, use **Importar chamada** para carregar um CSV ou colar duas colunas. Em **Conferir notas por foto**, recorte uma coluna e valide as sugestões locais de notas repetidas. Consulte o [passo a passo com dados fictícios](docs/DIARIO.md).
+
 Veja o [guia de instalação, arquitetura e verificação](docs/ARQUITETURA.md) e as [execuções do teste de integração](https://github.com/adyshavefear/BetterTeaching/actions/workflows/oracle.yml).
 
 ## Piloto · Python e navegador
