@@ -10,7 +10,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.web.server.ResponseStatusException;
 
 @Service
-class AccountService {
+public class AccountService {
     private final JdbcTemplate db;
 
     AccountService(JdbcTemplate db) {
@@ -38,7 +38,7 @@ class AccountService {
             .orElseThrow(() -> new ResponseStatusException(HttpStatus.UNAUTHORIZED));
     }
 
-    long owner(Principal principal) {
+    public long owner(Principal principal) {
         Account user=current(principal);
         if (!user.isAtiva() || !"PROFESSOR".equals(user.perfil())) throw new ResponseStatusException(HttpStatus.FORBIDDEN);
         return user.id();

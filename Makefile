@@ -6,6 +6,7 @@ prepare:
 	npm --prefix frontend ci --no-audit --no-fund
 
 test:
+	node --test frontend/roster.test.mjs test_reader.js
 	mvn -f backend/pom.xml clean verify
 	npm --prefix frontend run build
 

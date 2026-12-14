@@ -61,6 +61,21 @@ other = Client("outro", password)
 other.call(page, expected=404)
 other.call(prefix + "/notas" + exam, {"chamada": 1, "nota": 8}, "PUT", 404)
 assert teacher.call(page)[0]["nota"] == 0
+students = prefix + "/alunos/lote"
+grades = prefix + "/notas/lote" + exam
+second = {"chamada": 2, "aluno": "A02"}
+third = {"chamada": 3, "aluno": "A03"}
+teacher.call(students, [second, second], expected=409)
+assert len(teacher.call(page)) == 1
+teacher.call(students, [third, second], expected=201)
+pending = dict(second, nota=8.5)
+other.call(grades, [pending], expected=404)
+teacher.call(grades, [pending, dict(third, aluno="errado", nota=6)], expected=409)
+teacher.call(grades, [pending, dict(third, nota=12)], expected=400)
+teacher.call(grades, [pending, {"chamada": 1, "aluno": "A01", "nota": 5}], expected=409)
+assert [row["nota"] for row in teacher.call(page)] == [0, None, None]
+teacher.call(grades, [pending, dict(third, nota=0)], expected=201)
+assert [row["nota"] for row in teacher.call(page)] == [0, 8.5, 0]
 account = teacher.call("conta")
 assert account["ativa"]
 admin.call("admin/professores/" + str(account["id"]), {
@@ -68,4 +83,5 @@ admin.call("admin/professores/" + str(account["id"]), {
 }, "PUT", 204)
 teacher.call("turmas", expected=403)
 teacher.call(page, expected=403)
+teacher.call(students, [second], expected=403)
 print("Acesso, matrícula, nota, frequência, isolamento e suspensão verificados.")

@@ -8,3 +8,6 @@
 !frontend/src/**
 **/.env*
 !infra/oracle/maven-mirror.xml
+!web/reader.js
+!frontend/roster.test.mjs
+!test_reader.js

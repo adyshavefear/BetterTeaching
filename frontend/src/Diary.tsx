@@ -1,6 +1,8 @@
 import {useEffect,useState,type FormEvent} from 'react'
 
-type Entry={chamada:number,aluno:string,nota:number|null,presenca:'P'|'F'|null}
+import RosterImport from './diary/RosterImport'
+import PhotoReview from './diary/PhotoReview'
+import type {Entry,Student} from './diary/roster'
 type Props={code:string,request:(path:string,data?:object,method?:string)=>Promise<any>}
 const today=()=>new Intl.DateTimeFormat('sv-SE',{timeZone:'America/Sao_Paulo'}).format(new Date())
 
@@ -11,18 +13,38 @@ export default function Diary({code,request}:Props){
   const [rows,setRows]=useState<Entry[]>([])
   const [busy,setBusy]=useState(true)
   const [message,setMessage]=useState('')
+  const [revision,setRevision]=useState(0)
+  const [loaded,setLoaded]=useState(false)
   const base='/turmas/'+code
   const query='?bimestre='+term+'&avaliacao='+exam
   const page=base+'/diario'+query+'&data='+date
   useEffect(()=>{
     let current=true
-    setRows([]);setMessage('');setBusy(true)
+    setLoaded(false);setRows([]);setMessage('');setBusy(true)
     if(!date){setBusy(false);return}
-    request(page).then(data=>{if(current)setRows(data)})
+    request(page).then(data=>{if(current){setRows(data);setLoaded(true)}})
       .catch(()=>{if(current)setMessage('Não foi possível consultar a turma. Verifique seu acesso.')})
       .finally(()=>{if(current)setBusy(false)})
     return ()=>{current=false}
   },[page])
+
+  async function batch(type:'alunos'|'notas',list:Student[]){
+    const path=type==='alunos'?'/alunos/lote':'/notas/lote'+query
+    setBusy(true);setMessage('')
+    let saved=false
+    try{
+      await request(base+path,list)
+      saved=true
+      setRows(await request(page))
+      setRevision(n=>n+1)
+      setMessage(list.length+(type==='alunos'?' matrícula(s) registrada(s).':' nota(s) salva(s).'))
+    }catch(error){
+      setLoaded(false);setRows([])
+      setMessage((saved?'Lote gravado.':(error as Error).message)+' Reabra a turma para atualizar os registros.')
+    }finally{setBusy(false)}
+  }
+  const grades=rows.flatMap(row=>row.nota===null?[]:[row.nota])
+  const mean=grades.length?(grades.reduce((a,b)=>a+b,0)/grades.length).toLocaleString('pt-BR',{maximumFractionDigits:2}):'—'
 
   async function save(event:FormEvent<HTMLFormElement>,entry?:Entry){
     event.preventDefault()
@@ -34,6 +56,7 @@ export default function Diary({code,request}:Props){
         await request(base+'/alunos',{aluno:data.get('aluno'),chamada:Number(data.get('chamada'))})
         form.reset()
         setRows(await request(page))
+        setRevision(n=>n+1)
         setMessage('Aluno incluído na chamada.')
       }else{
         const chamada=entry.chamada
@@ -52,7 +75,7 @@ export default function Diary({code,request}:Props){
         setMessage((isGrade?'Nota salva':'Frequência salva')+' para '+entry.aluno+'.')
       }
     }catch(error){
-      setRows([])
+      setLoaded(false);setRows([])
       setMessage((error as Error).message+' Reabra a turma para consultar os registros.')
     }finally{setBusy(false)}
   }
@@ -74,7 +97,18 @@ export default function Diary({code,request}:Props){
       <label>Data da aula<input type="date" value={date} required onChange={e=>setDate(e.target.value)}/></label>
     </fieldset>
     <div role="status">{busy?'Aguarde…':message||(!date?'Selecione uma data.':rows.length+' na chamada')}</div>
-    {rows.map(r=><form key={page+r.chamada} onSubmit={event=>save(event,r)}>
+    {loaded&&<>
+      <section aria-label="Resumo da avaliação">
+        <div>Média<b>{mean}</b></div>
+        <div>Notas pendentes<b>{rows.length-grades.length}</b></div>
+        <div>Faltas no dia<b>{rows.filter(r=>r.presenca==='F').length}</b></div>
+      </section>
+      <fieldset disabled={busy} key={page+'-'+revision}>
+        <RosterImport rows={rows} commit={list=>batch('alunos',list)}/>
+        {rows.length>0&&<PhotoReview key={grades.length} rows={rows} period={term+'º bimestre · Avaliação '+exam} commit={list=>batch('notas',list)}/>}
+      </fieldset>
+    </>}
+    {rows.map(r=><form key={page+'-'+revision+'-'+r.chamada} onSubmit={event=>save(event,r)}>
       <fieldset disabled={busy}><legend>{r.chamada} · {r.aluno}</legend>
         <div className="inputs">
           <label>Nota · {r.nota??'pendente'}<input name="nota" type="number" min="0" max="10" step="0.1" defaultValue={r.nota??''}/></label>
