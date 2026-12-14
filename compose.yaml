@@ -16,5 +16,17 @@ services:
       timeout: 5s
       start_period: 45s
       retries: 30
+  app:
+    build: .
+    depends_on:
+      oracle:
+        condition: service_healthy
+    environment:
+      SERVER_ADDRESS: 0.0.0.0
+      BT_DB_URL: jdbc:oracle:thin:@//oracle:1521/FREEPDB1
+      BT_DB_PASSWORD: ${BT_DB_PASSWORD:?Execute make prepare}
+      BT_ADMIN_PASSWORD: ${BT_ADMIN_PASSWORD:-}
+    ports:
+      - "127.0.0.1:8080:8080"
 volumes:
   oracle_data:

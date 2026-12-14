@@ -14,3 +14,8 @@ except FileExistsError:
         raise SystemExit("Arquivo de credenciais inválido.")
     path.chmod(0o600)
     print("Credenciais locais preservadas.")
+
+# Compatível com ambientes criados antes da introdução do login.
+if not any(line.startswith("BT_ADMIN_PASSWORD=") for line in path.read_text().splitlines()):
+    with path.open("a", encoding="ascii") as env:
+        print(f"BT_ADMIN_PASSWORD={secrets.token_urlsafe(24)}", file=env)

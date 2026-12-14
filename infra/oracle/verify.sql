@@ -11,5 +11,6 @@ BEGIN
     END IF;
 END;
 /
-PROMPT Estrutura V1 verificada.
+SELECT DS_HASH FROM TB_BT_USUARIO WHERE 1=0;
+PROMPT Estrutura V1 e V2 verificada.
 EXIT SUCCESS

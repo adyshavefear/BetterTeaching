@@ -1,0 +1,20 @@
+FROM node:24-bookworm-slim AS web
+WORKDIR /web
+COPY frontend/package*.json ./
+RUN npm ci --no-audit --no-fund
+COPY frontend/ ./
+RUN npm run build
+
+FROM maven:3.9-eclipse-temurin-21 AS build
+WORKDIR /api
+COPY backend/pom.xml ./
+COPY backend/src/ src/
+COPY --from=web /web/dist/ src/main/resources/static/
+RUN mvn -B -ntp clean verify
+
+FROM eclipse-temurin:21-jre
+WORKDIR /app
+COPY --from=build /api/target/*.jar app.jar
+USER 10001:10001
+EXPOSE 8080
+ENTRYPOINT ["java","-jar","app.jar"]

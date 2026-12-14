@@ -41,3 +41,6 @@ __pycache__/
 *.csv
 *.xlsx
 Wallet_*/
+
+!/Dockerfile
+!/.dockerignore

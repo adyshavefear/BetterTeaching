@@ -13,7 +13,7 @@ db:
 	$(COMPOSE) up -d --wait oracle
 
 api:
-	@export BT_DB_PASSWORD="$$(sed -n 's/^BT_DB_PASSWORD=//p' infra/oracle/.env)" && test -n "$$BT_DB_PASSWORD" && mvn -f backend/pom.xml spring-boot:run
+	@export BT_ADMIN_PASSWORD="$$(sed -n 's/^BT_ADMIN_PASSWORD=//p' infra/oracle/.env)" BT_DB_PASSWORD="$$(sed -n 's/^BT_DB_PASSWORD=//p' infra/oracle/.env)" && test -n "$$BT_DB_PASSWORD" && mvn -f backend/pom.xml spring-boot:run
 
 web:
 	npm --prefix frontend run dev
@@ -23,4 +23,11 @@ oracle-check:
 	curl -fsS http://127.0.0.1:8080/api/v1/status
 
 stop:
-	$(COMPOSE) stop oracle
+	$(COMPOSE) stop app oracle
+
+.PHONY: up
+up:
+	python3 infra/oracle/prepare.py
+	$(COMPOSE) up -d --build app
+	@for i in $$(seq 1 90); do curl -fs http://127.0.0.1:8080/api/v1/status && break; sleep 2; done
+	$(MAKE) oracle-check
