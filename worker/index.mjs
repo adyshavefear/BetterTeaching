@@ -1,4 +1,4 @@
-const policy="default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self' blob:; connect-src 'self'; base-uri 'none'; form-action 'self'; object-src 'none'; frame-ancestors 'none'"
+const policy="default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self' blob:; connect-src 'self'; base-uri 'none'; form-action 'self'; object-src 'none'; frame-ancestors 'self' https://chatgpt.com"
 function send(body,status=200,type='text/html'){
   return new Response(body,{status,headers:{'content-type':type+'; charset=utf-8','cache-control':'private, no-store','content-security-policy':policy,'x-content-type-options':'nosniff','referrer-policy':'same-origin'}})
 }

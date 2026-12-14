@@ -13,8 +13,15 @@ async function check(user,path,status,data){
  if(data)headers.origin='https://example.org'
  const res=await worker.fetch(new Request('https://example.org'+path,{headers,method:data?'POST':'GET',body:data?new URLSearchParams(data):undefined}),env)
  assert.equal(res.status,status,user+' '+path)
+ if(res.status!==303){
+   const directives=res.headers.get('content-security-policy').split(';').map(d=>d.trim())
+   assert.deepEqual(directives.filter(d=>d.startsWith('frame-ancestors')),["frame-ancestors 'self' https://chatgpt.com"])
+   assert.ok(directives.includes("form-action 'self'"))
+   assert.equal(res.headers.has('x-frame-options'),false)
+ }
  return res.text()
 }
+await check('','/',200)
 await check('','/admin',401)
 await check('','/painel',401)
 assert.ok((await check('','/demonstracao',200)).includes('Matemática'))
