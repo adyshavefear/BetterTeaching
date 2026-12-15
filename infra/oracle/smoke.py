@@ -154,3 +154,42 @@ new.call("conta/senha",{"atual":secret,"nova":password},expected=204)
 new.call("turmas",expected=401)
 assert Client("teste",password).call("conta")["ativa"]
 print("Histórico, boletim, renovação e recuperação conferidos.")
+
+# Dados descartáveis. Cada chamada à API passa pela autorização normal.
+from concurrent.futures import ThreadPoolExecutor
+from statistics import median
+
+load_user = Client("teste", password)
+for index in range(10):
+    load_user.call("turmas", {"nome": f"Carga {index}", "ano": 2026}, expected=201)
+targets = ["turmas/" + t["codigo"] for t in load_user.call("turmas") if t["nome"].startswith("Carga ")]
+assert len(targets) == 10
+start = perf_counter()
+for target in targets:
+    load_user.call(target + "/alunos/lote", roster, expected=201)
+    for term in range(1, 5):
+        for test in range(1, 4):
+            load_user.call(f"{target}/notas/lote?bimestre={term}&avaliacao={test}", batch, expected=201)
+print(f"Oracle carga: 2000 matrículas e 24000 notas em {perf_counter()-start:.3f}s")
+
+
+def measure(task):
+    target, endpoint = task
+    start = perf_counter()
+    rows = load_user.call(target + "/" + endpoint)
+    elapsed = (perf_counter() - start) * 1000
+    if endpoint == "boletins":
+        assert len(rows) == 200
+        assert all(row["notas"] == [row["chamada"] % 11] * 12 for row in rows)
+    else:
+        assert len(rows) == 50
+        assert all(a["id"] > b["id"] for a, b in zip(rows, rows[1:]))
+    return elapsed
+
+
+for workers in (1, 8):
+    for endpoint in ("boletins", "historico"):
+        with ThreadPoolExecutor(max_workers=workers) as pool:
+            samples = sorted(pool.map(measure, [(t, endpoint) for t in targets * 4]))
+        print(f"Oracle HTTP {endpoint} {workers} workers n=40 "
+              f"p50={median(samples):.1f}ms p95={samples[37]:.1f}ms max={samples[-1]:.1f}ms")

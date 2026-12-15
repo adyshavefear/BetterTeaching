@@ -1,0 +1,6 @@
+services:
+  oracle:
+    ports: !reset []
+networks:
+  default:
+    internal: true

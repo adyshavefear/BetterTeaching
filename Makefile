@@ -35,3 +35,7 @@ up:
 	@for i in $$(seq 1 90); do curl -fs http://127.0.0.1:8080/api/v1/status && break; sleep 2; done
 	$(MAKE) oracle-check
 	@echo "BetterTeaching disponível em http://127.0.0.1:8080"
+
+.PHONY: backup restore
+backup restore:
+	@bash infra/oracle/recovery.sh $@ "$$BT_ARCHIVE"
