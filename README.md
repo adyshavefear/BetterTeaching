@@ -1,6 +1,8 @@
 # BetterTeaching
 
-## Etapa 3 · Diário e acompanhamento com Oracle Free
+## Etapa 4 · Homologação com Oracle Free
+
+**Instalações existentes** — Antes de executar `make up`, leia o [guia do Oracle](docs/ORACLE.md), faça uma cópia com `make backup` e confira a restauração em volume separado com `make restore`. A migração V4 preenche a turma dos eventos antigos. Interrompa os serviços antigos de escrita durante a atualização.
 
 Consulte o [roadmap e o guia da etapa 3](docs/ROADMAP.md) para boletins, histórico, recuperação de acesso e integração assistida com o SIGEDUC.
 

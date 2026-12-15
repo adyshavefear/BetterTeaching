@@ -110,8 +110,8 @@ public class DiaryService {
 
     private void log(long id,String field,String before,String after) {
         db.update("""
-            INSERT INTO TB_BT_HISTORICO (ID_MATRICULA,ID_AUTOR,DS_CAMPO,VL_ANTERIOR,VL_NOVO)
-            SELECT m.ID_MATRICULA,t.ID_USUARIO,?,?,? FROM TB_BT_MATRICULA m
+            INSERT INTO TB_BT_HISTORICO (ID_MATRICULA,ID_AUTOR,DS_CAMPO,VL_ANTERIOR,VL_NOVO,ID_TURMA)
+            SELECT m.ID_MATRICULA,t.ID_USUARIO,?,?,?,m.ID_TURMA FROM TB_BT_MATRICULA m
             JOIN TB_BT_TURMA t ON t.ID_TURMA=m.ID_TURMA WHERE m.ID_MATRICULA=?
             """, ps -> {
                 ps.setString(1,field);
@@ -204,13 +204,13 @@ public class DiaryService {
             Long enrollment = enrollments.remove(new Student(grade.aluno(), grade.chamada()));
             if (enrollment == null) throw new ResponseStatusException(HttpStatus.CONFLICT);
             marks.add(new Object[]{enrollment, bimestre, avaliacao, grade.nota()});
-            events.add(new Object[]{enrollment, owner, label, decimal(grade.nota())});
+            events.add(new Object[]{enrollment, owner, label, decimal(grade.nota()), id});
         }
         // Apenas INSERT. Uma colisão na PK desfaz o lote inteiro, inclusive o histórico.
         db.batchUpdate(INSERT_GRADE, marks);
         db.batchUpdate("""
-            INSERT INTO TB_BT_HISTORICO (ID_MATRICULA,ID_AUTOR,DS_CAMPO,VL_NOVO)
-            VALUES (?,?,?,?)
+            INSERT INTO TB_BT_HISTORICO (ID_MATRICULA,ID_AUTOR,DS_CAMPO,VL_NOVO,ID_TURMA)
+            VALUES (?,?,?,?,?)
             """, events);
     }
 }

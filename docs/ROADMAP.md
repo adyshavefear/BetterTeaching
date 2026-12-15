@@ -10,7 +10,7 @@
 
 ## Roteiro de uso
 
-1. Atualize a develop e rode `make up`. Preserve o volume e as credenciais. Faça uma cópia do banco antes de atualizar uma instalação existente. O Flyway aplica V3 sem recriar o diário.
+1. Atualize a develop e rode `make up`. Preserve o volume e as credenciais. Faça uma cópia do banco antes de atualizar uma instalação existente. O Flyway aplica a V4. Siga o [procedimento de atualização do Oracle](ORACLE.md) antes de atualizar.
 2. Em **Minha conta**, confirme a senha e gere um código de uso único. Guarde-o em local privado separado. Em **Esqueci minha senha**, informe usuário, código e nova senha. Gerar outro código substitui o antigo. A troca de senha invalida o código e as sessões anteriores. Não há envio por e-mail. Sem senha e sem código, não há recuperação autônoma.
 3. O administrador pode registrar uma mensalidade já recebida com referência única. A validade avança um mês a partir da data mais recente entre hoje em Brasília e o vencimento anterior. O registro reativa a conta. Nenhum dinheiro é movimentado.
 4. Abra a turma e selecione **Boletins e gráficos**. Escolha a turma inteira ou um aluno. A média bimestral considera as avaliações registradas e a média geral considera os bimestres preenchidos, com pesos iguais. Zero conta e ausência de nota fica pendente. A frequência usa somente as datas marcadas.

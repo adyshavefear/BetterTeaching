@@ -7,6 +7,7 @@ if os.getenv("GITHUB_ACTIONS") != "true":
 source = Path("backend/src/main/java/br/com/betterteaching/academic/ReportController.java").read_text()
 print("""WHENEVER SQLERROR EXIT FAILURE
 SET PAGESIZE 100 LINESIZE 180 FEEDBACK OFF VERIFY OFF
+COLUMN passo FORMAT A95
 COLUMN turma NEW_VALUE codigo NOPRINT
 SELECT ID_TURMA turma FROM TB_BT_TURMA WHERE NM_TURMA='Carga 0';
 """)

@@ -37,6 +37,10 @@ docker compose --env-file infra/oracle/.env -p PROJETO_RESTAURADO -f compose.yam
 
 O volume permanece disponível. Controle seu acesso e remova apenas cópias de teste identificadas e dispensáveis.
 
+## Atualização da V3 para a V4
+
+Antes da atualização, faça a cópia e o ensaio com a versão correspondente ao banco de origem. Guarde o código antigo para esse ensaio. Pare a aplicação antiga com `docker compose --env-file infra/oracle/.env stop app` e suspenda outros escritores. No código atualizado, execute `make up`. A V4 associa cada evento à turma da matrícula, cria a restrição de integridade e o índice por turma e evento. Reserve espaço para os índices e para a atualização do histórico. Em caso de erro, mantenha os escritores parados e investigue a migração antes de prosseguir. DDL no Oracle pode persistir parcialmente. Não volte a iniciar o backend V3 sobre o esquema V4.
+
 ## Desempenho
 
 Após usar o diário, rode `make oracle-stats` no host Docker autorizado. A consulta administrativa local lista até 20 comandos por tempo médio no cache da PDB. Mostra identificador SQL, plano, execuções, tempo médio e total em ms e leituras lógicas médias. Os resultados são agregados desde a entrada no cache e podem desaparecer após reinício. O relatório não imprime o texto SQL nem valores de alunos.

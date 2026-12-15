@@ -62,9 +62,15 @@ class ReportController {
         long id=diary.classroom(user,codigo);
         return db.query("""
             SELECT h.ID_EVENTO,m.NU_CHAMADA,u.CD_EXTERNO,h.DS_CAMPO,h.VL_ANTERIOR,h.VL_NOVO,h.DT_EVENTO
-              FROM TB_BT_HISTORICO h JOIN TB_BT_MATRICULA m ON h.ID_MATRICULA=m.ID_MATRICULA
+              FROM (
+                SELECT ID_EVENTO,ID_TURMA,ID_MATRICULA,ID_AUTOR,DS_CAMPO,VL_ANTERIOR,VL_NOVO,DT_EVENTO
+                  FROM TB_BT_HISTORICO
+                 WHERE ID_TURMA=? AND ID_EVENTO<?
+                 ORDER BY ID_EVENTO DESC FETCH FIRST 50 ROWS ONLY
+              ) h
+              JOIN TB_BT_MATRICULA m ON h.ID_MATRICULA=m.ID_MATRICULA AND h.ID_TURMA=m.ID_TURMA
               JOIN TB_BT_USUARIO u ON u.ID_USUARIO=h.ID_AUTOR
-             WHERE m.ID_TURMA=? AND h.ID_EVENTO<? ORDER BY h.ID_EVENTO DESC FETCH FIRST 50 ROWS ONLY
+             ORDER BY h.ID_EVENTO DESC
             """,(rs,i)->new Event(rs.getLong(1),rs.getInt(2),rs.getString(3),rs.getString(4),
                     rs.getString(5),rs.getString(6),rs.getObject(7,OffsetDateTime.class)),id,antes==null?Long.MAX_VALUE:antes);
     }
