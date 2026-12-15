@@ -64,8 +64,10 @@ restore)
     echo "Projeto isolado: $project"
     "${clone[@]}" create oracle
     target=$(volume_of "$("${clone[@]}" ps -aq oracle)")
-    [[ "$target" == "${project}_oracle_data" ]]
-    docker run --rm --network none -v "$target:/data" "$helper" sh -ec 'test -z "$(ls -A /data)"'
+    [[ "$target" == "${project}_oracle_data" ]] || {
+        echo 'Volume de destino inesperado. Restauração cancelada.' >&2; exit 1; }
+    docker run --rm --network none -v "$target:/data" "$helper" sh -ec 'test -z "$(ls -A /data)"' || {
+        echo 'Volume de destino ocupado. Restauração cancelada.' >&2; exit 1; }
     "${crypt[@]}" --decrypt "$archive" |
         docker run --rm -i --network none -v "$target:/data" "$helper" tar -C /data --numeric-owner -xf -
     "${clone[@]}" up -d --wait --wait-timeout 360 oracle

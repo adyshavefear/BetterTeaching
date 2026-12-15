@@ -1,6 +1,12 @@
 services:
   oracle:
     ports: !reset []
+    volumes:
+      - type: volume
+        source: oracle_data
+        target: /opt/oracle/oradata
+        volume:
+          nocopy: true
 networks:
   default:
     internal: true
