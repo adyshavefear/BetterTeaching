@@ -47,11 +47,13 @@ Abra web/index.html diretamente no navegador. Para experimentar sem portal, esco
 2. Compare cada recorte com a chamada. O vínculo inicial é pela posição. Não há leitura do nome manuscrito. Corrija diferenças no seletor, inclusive se houver alunos ausentes.
 3. Digite notas inéditas e confirme cada linha. O site compara recortes inteiros pela distribuição de pixels escuros em uma grade de 32 por 20. Só sugere valores com exemplo manual semelhante na mesma foto e sem conflito. A demonstração usa texto renderizado. A caligrafia pode exigir digitação integral. Trocar a foto ou refazer a divisão reinicia a revisão.
 4. Baixe as notas antes de mudar de foto. Campos vazios são ignorados, zero é uma nota. Mantenha os arquivos pessoais fora do repositório, em pasta privada, e remova-os após o uso.
-5. Confira turma, disciplina, bimestre e valores antes de autorizar no terminal.
+5. Execute `python script_notas.py simular notas.json 2` para validar os campos sem alterar o diário. Confira turma, disciplina, bimestre e valores antes de autorizar o preenchimento no terminal.
 
 ```bash
 python script_notas.py preencher notas.json 2
 ```
+
+Após a gravação, reabra o diário, selecione o mesmo bimestre e execute `python script_notas.py conferir notas.json 2`. O comando compara somente as notas do lote com os valores exibidos. Retorna erro se houver campo vazio, divergência ou falha de validação. Não reenvia notas. Veja o [roteiro de homologação](docs/HOMOLOGACAO.md).
 
 O assistente compara título, bimestre e lista completa de IDs e nomes. Disciplinas diferentes podem ter os mesmos identificadores. O portal pode salvar ao alterar cada campo. Em caso de interrupção, confira os lançamentos parciais antes de tentar novamente. Campos ocupados bloqueiam o lote. Valide em ambiente de testes antes de usar com alunos reais.
 

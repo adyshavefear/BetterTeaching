@@ -6,7 +6,7 @@ import os
 import logging
 from typing import List, Optional
 from pydantic import BaseModel, Field
-from playwright.sync_api import sync_playwright
+from playwright.sync_api import Error as PortalError, sync_playwright
 
 # ----------------------------------------------------------------------
 # 1. CONFIGURAÇÕES E LOGS
@@ -135,7 +135,7 @@ def conferir(dados, turma):
 # A verificação e a escrita usam o mesmo nó, na mesma execução do navegador.
 # Cada evento pode atualizar o painel de forma síncrona. Se isso ocorrer, pare.
 _VALIDAR_CAMPO = r"""
-(campo, {url, titulo, bimestre, codigo, nome, numero, valor, idCampo, nomeCampo}) => {
+(campo, {url, titulo, bimestre, codigo, nome, numero, valor, idCampo, nomeCampo, esperado}) => {
     const sufixo = 'nt' + numero + 'n' + bimestre;
     const painel = campo.closest('.rich-panel');
     const valido = () => {
@@ -145,7 +145,7 @@ _VALIDAR_CAMPO = r"""
             !campo.isConnected || !painel || campo.closest('.rich-panel') !== painel ||
             painel.id !== codigo || document.querySelectorAll('#' + CSS.escape(codigo)).length !== 1 ||
             painel.querySelector('.rich-panel-header')?.innerText.trim() !== nome ||
-            campo.matches(':disabled, [readonly]') || !campo.getClientRects().length ||
+            (esperado === undefined && campo.matches(':disabled, [readonly]')) || !campo.getClientRects().length ||
             getComputedStyle(campo).visibility !== 'visible' ||
             !['text', 'tel', 'search'].includes(campo.type)) return false;
         const candidatos = painel.querySelectorAll(
@@ -155,7 +155,15 @@ _VALIDAR_CAMPO = r"""
             tokens.length > 0 && tokens.every(t => t === sufixo) &&
             campo.id === idCampo && campo.name === nomeCampo;
     };
-    if (!valido() || campo.value.trim() !== '') return false;
+    if (!valido()) return false;
+    if (esperado !== undefined) {
+        const atual = campo.value.trim();
+        if (!atual) return 'vazio';
+        if (!/^\d{1,2}([.,]\d0*)?$/.test(atual)) return 'divergente';
+        return Number(atual.replace(',', '.')) === Number(esperado.replace(',', '.'))
+            ? 'igual' : 'divergente';
+    }
+    if (campo.value.trim() !== '') return false;
     if (valor === null) return true;
     campo.focus();
     if (!valido() || campo.value.trim() !== '') return false;
@@ -170,7 +178,7 @@ _VALIDAR_CAMPO = r"""
 """
 
 
-def preencher_com_confirmacao(page, turma, resultado):
+def preparar_lote(page, turma, resultado):
     url = page.url
     bimestre = turma["bimestre"]
     plano = planejar_preenchimento(page, resultado, turma["alunos"], bimestre)
@@ -186,27 +194,62 @@ def preencher_com_confirmacao(page, turma, resultado):
                         nomeCampo=campo.get_attribute("name") or "")
         tarefas.append((campo, contexto, nota))
 
-    def validar_lote():
-        if page.url != url or ler_turma(page, bimestre) != turma:
-            raise ValueError("Diário alterado. Gere o lote novamente.")
-        for campo, contexto, _ in tarefas:
-            if not campo.evaluate(_VALIDAR_CAMPO, contexto):
-                raise ValueError("Campo alterado, ocupado ou bloqueado. Revise o lote.")
+    return url, tarefas
 
-    validar_lote()
+
+def verificar_lote(page, turma, url, tarefas, *, comparar=False):
+    def conferir_diario():
+        if page.url != url or ler_turma(page, turma["bimestre"]) != turma:
+            raise ValueError("Diário alterado. Gere o lote novamente.")
+
+    conferir_diario()
+    totais = dict(igual=0, vazio=0, divergente=0)
+    for campo, contexto, nota in tarefas:
+        parametros = {**contexto, "esperado": nota} if comparar else contexto
+        estado = campo.evaluate(_VALIDAR_CAMPO, parametros)
+        if comparar:
+            if estado not in totais:
+                raise ValueError("Campo de conferência ausente ou alterado.")
+            totais[estado] += 1
+        elif estado is not True:
+            raise ValueError("Campo alterado, ocupado ou bloqueado. Revise o lote.")
+    conferir_diario()
+    return totais
+
+
+def inspecionar_lote(page, turma, resultado, *, comparar=False):
+    url, tarefas = preparar_lote(page, turma, resultado)
+    totais = verificar_lote(page, turma, url, tarefas, comparar=comparar)
+    if comparar:
+        print(f"Conferência da tela: {totais['igual']} iguais, {totais['vazio']} vazios, "
+              f"{totais['divergente']} divergentes.")
+        if totais["vazio"] or totais["divergente"]:
+            raise ValueError("Lote incompleto ou divergente. Revise o diário manualmente.")
+    else:
+        print(f"Simulação: {len(tarefas)} campos disponíveis. Nenhuma nota lançada.")
+
+
+def preencher_com_confirmacao(page, turma, resultado):
+    url, tarefas = preparar_lote(page, turma, resultado)
+    bimestre = turma["bimestre"]
+    verificar_lote(page, turma, url, tarefas)
     print(turma["turma"], bimestre, "º bimestre")
     for _, contexto, nota in tarefas:
         print(contexto["nome"], contexto["codigo"], "N", contexto["numero"], nota)
     if input("Confirme turma e disciplina no portal. Digite PREENCHER para continuar: ") != "PREENCHER":
         return
-    validar_lote()
+    verificar_lote(page, turma, url, tarefas)
     for campo, contexto, nota in tarefas:
         if not campo.evaluate(_VALIDAR_CAMPO, {**contexto, "valor": nota}):
             raise ValueError("Diário alterado. Confira o campo atual e os anteriores no portal.")
     print("Confira a gravação no portal.")
 
 
-def executar_em_aba_ativa(arquivo, bimestre, exportar=False):
+def executar_em_aba_ativa(arquivo, bimestre, exportar=False, *, acao=None):
+    if acao is None:
+        acao = "turma" if exportar else "preencher"
+    if acao not in ACOES:
+        raise ValueError("Ação inválida.")
     if bimestre not in (1, 2, 3, 4):
         raise ValueError("Bimestre inválido.")
     with sync_playwright() as p:
@@ -217,19 +260,30 @@ def executar_em_aba_ativa(arquivo, bimestre, exportar=False):
             raise ValueError("Mantenha exatamente um diário aberto.")
         page = paginas[0]
         turma = ler_turma(page, bimestre)
-        if exportar:
+        if acao == "turma":
             with open(arquivo, "x", encoding="utf8", opener=lambda p, f: os.open(p, f, 0o600)) as saida:
                 json.dump(turma, saida, ensure_ascii=False)
             return
         dados = json.loads(Path(arquivo).read_text(encoding="utf8"))
         resultado = conferir(dados, turma)
-        preencher_com_confirmacao(page, turma, resultado)
+        if acao == "preencher":
+            preencher_com_confirmacao(page, turma, resultado)
+        else:
+            inspecionar_lote(page, turma, resultado, comparar=acao == "conferir")
+
+
+ACOES = ("turma", "simular", "preencher", "conferir")
 
 
 if __name__ == "__main__":
     parser = argparse.ArgumentParser()
-    parser.add_argument("acao", choices=["turma", "preencher"])
+    parser.add_argument("acao", choices=ACOES)
     parser.add_argument("arquivo")
     parser.add_argument("bimestre", type=int, choices=range(1, 5))
     args = parser.parse_args()
-    executar_em_aba_ativa(args.arquivo, args.bimestre, args.acao == "turma")
+    try:
+        executar_em_aba_ativa(args.arquivo, args.bimestre, acao=args.acao)
+    except (OSError, PortalError, KeyError, TypeError, ValueError) as erro:
+        # Erros de validação e do navegador podem incluir dados do diário.
+        mensagem = str(erro) if type(erro) is ValueError else "Confira o arquivo e a aba do diário."
+        parser.exit(1, f"Operação interrompida. {mensagem} Revise a tela antes de repetir.\n")

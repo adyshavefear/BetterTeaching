@@ -3,6 +3,7 @@ from unittest.mock import MagicMock, patch
 
 from script_notas import (
     executar_em_aba_ativa,
+    inspecionar_lote,
     preencher_com_confirmacao,
     planejar_preenchimento,
     conferir,
@@ -115,6 +116,40 @@ class NotasTest(unittest.TestCase):
     def test_lote_confirmado_mantem_destino_e_ordem(self):
         self.simular_lote(iter([True] * 6))
         self.assertEqual(self.escritas, [("aluno:1", 1, "0,0"), ("aluno:1", 2, "10,0")])
+
+    def inspecionar(self, estados, comparar):
+        turma = dict(turma="Teste", alunos=self.alunos, bimestre=2)
+        page = MagicMock(url="https://exemplo.invalid")
+        campo = page.locator.return_value.locator.return_value
+        campo.count.return_value = 1
+        elemento = campo.element_handle.return_value
+        elemento.evaluate.side_effect = estados
+        with patch("script_notas.ler_turma", return_value=turma), \
+             patch("builtins.input", side_effect=AssertionError), patch("builtins.print") as saida:
+            try:
+                inspecionar_lote(page, turma, self.resultado, comparar=comparar)
+            finally:
+                for chamada in elemento.evaluate.call_args_list:
+                    self.assertIsNone(chamada.args[1]["valor"])
+                self.assertNotIn("Aluno de teste", str(saida.call_args_list))
+        return [c.args[1].get("esperado") for c in elemento.evaluate.call_args_list]
+
+    def test_simulacao_sem_escrita(self):
+        self.assertEqual(self.inspecionar([True, True], False), [None, None])
+        with self.assertRaises(ValueError):
+            self.inspecionar([True, False], False)
+
+    def test_conferencia_sem_reenvio(self):
+        self.assertEqual(self.inspecionar(["igual", "igual"], True), ["0,0", "10,0"])
+        for estado in ("vazio", "divergente", False):
+            with self.subTest(estado=estado), self.assertRaises(ValueError):
+                self.inspecionar(["igual", estado], True)
+
+    def test_acao_desconhecida_nao_abre_navegador(self):
+        with patch("script_notas.sync_playwright") as navegador:
+            with self.assertRaises(ValueError):
+                executar_em_aba_ativa("notas.json", 2, acao="outra")
+            navegador.assert_not_called()
 
     def test_bimestre_invalido_nao_abre_navegador(self):
         with patch("script_notas.sync_playwright") as navegador:

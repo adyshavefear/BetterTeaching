@@ -5,8 +5,8 @@
 | 1 · Piloto | Leitor local sem Gemini, comparação de traços, assistente Python | Implementado. A identificação depende da chamada conferida |
 | 2 · Aplicação | Java 21, Spring Boot, React, Oracle Free, Docker, login, turmas, notas, frequência e painel | Implementado em desenvolvimento |
 | 3 · Experiência docente | Gráficos, boletins, alertas, recuperação, histórico, exportações, transferência assistida, novo visual e acesso | Implementado para testes com dados fictícios |
-| Homologação | Aprovar regras escolares, testar fotos físicas e o portal autorizado, exercitar recuperação de dados | Pendente |
-| Operação comercial | Hospedagem permanente, segurança operacional, privacidade, suporte e eventual conciliação bancária | Pendente. Sem contratação ou cobrança automática |
+| 4 · [Homologação](HOMOLOGACAO.md) | Aprovar regras escolares, testar fotos físicas e o portal autorizado, exercitar recuperação de dados | Em andamento. Simulação e conferência disponíveis. Validação escolar e restauração pendentes |
+| 5 · Operação comercial | Hospedagem permanente, segurança operacional, privacidade, suporte e eventual conciliação bancária | Pendente. Sem contratação ou cobrança automática |
 
 ## Roteiro de uso
 

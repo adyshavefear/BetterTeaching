@@ -5,7 +5,7 @@ import subprocess
 from pathlib import Path
 from unittest.mock import patch
 from playwright.sync_api import sync_playwright
-from script_notas import conferir, ler_turma, preencher_com_confirmacao
+from script_notas import conferir, inspecionar_lote, ler_turma, preencher_com_confirmacao
 
 ROOT = Path(__file__).resolve().parents[2]
 
@@ -37,6 +37,15 @@ def run():
                           cwd=ROOT, input=json.dumps(turma).encode()))
         assert 'Exemplo' not in json.dumps(lote)
         result = conferir(lote, turma)
+        page.evaluate("""() => {
+            window.eventos = 0;
+            for (const tipo of ['focus', 'input', 'change', 'blur'])
+                document.addEventListener(tipo, () => window.eventos++, true);
+        }""")
+        with patch('builtins.input', side_effect=AssertionError):
+            inspecionar_lote(page, turma, result)
+        assert page.evaluate("window.eventos") == 0
+        assert page.locator('input').evaluate_all('(inputs)=>inputs.every(i=>!i.value)')
         with patch('builtins.input', return_value='PREENCHER'):
             preencher_com_confirmacao(page, turma, result)
         assert page.locator('input').evaluate_all('(inputs)=>inputs.map(i=>i.value)') == [
@@ -47,6 +56,26 @@ def run():
             assert 'ocupado' in str(exc)
         else:
             raise AssertionError('Esperado bloqueio por nota ocupada')
+        page.evaluate("""() => {
+            document.querySelector('#ant1n2').value = '0';
+            document.querySelector('#ant3n2').value = '7.50';
+            document.querySelector('#bnt2n2').readOnly = true;
+            window.eventos = 0;
+        }""")
+        inspecionar_lote(page, turma, result, comparar=True)
+        page.evaluate("""() => {
+            document.querySelector('#ant1n2').value = '';
+            document.querySelector('#ant3n2').value = '7,6';
+        }""")
+        try:
+            inspecionar_lote(page, turma, result, comparar=True)
+        except ValueError as exc:
+            assert 'incompleto' in str(exc)
+        else:
+            raise AssertionError('Conferência aceitou gravação parcial')
+        assert page.evaluate("window.eventos") == 0
+        assert page.locator('input').evaluate_all('(inputs)=>inputs.map(i=>i.value)') == [
+            '', '', '7,6', '', '10,0', '']
         browser.close()
 
 
