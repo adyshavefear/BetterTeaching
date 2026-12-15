@@ -14,7 +14,7 @@ db:
 	$(COMPOSE) up -d --wait oracle
 
 api: provision
-	@export BT_DB_USER=BT_RUNTIME BT_DB_PASSWORD="$$(sed -n 's/^BT_RUNTIME_PASSWORD=//p' infra/oracle/.env)" SPRING_FLYWAY_ENABLED=false SPRING_DATASOURCE_HIKARI_CONNECTION_INIT_SQL="ALTER SESSION SET CURRENT_SCHEMA=BT_APP" && mvn -f backend/pom.xml spring-boot:run
+	@export BT_DB_USER=BT_RUNTIME BT_DB_PASSWORD="$$(sed -n 's/^BT_RUNTIME_PASSWORD=//p' infra/oracle/.env)" SPRING_FLYWAY_ENABLED=false BT_INIT_SQL="ALTER SESSION SET CURRENT_SCHEMA=BT_APP" && mvn -f backend/pom.xml spring-boot:run
 
 web:
 	npm --prefix frontend run dev
@@ -39,7 +39,7 @@ provision:
 
 up: provision
 	$(COMPOSE) up -d --no-build app
-	@for i in $$(seq 1 90); do curl -fs http://127.0.0.1:8080/api/v1/status && break; sleep 2; done
+	@for i in $$(seq 1 90); do curl -fs http://127.0.0.1:8080/api/v1/status && break; $(COMPOSE) ps --status running --services | grep -qx app || exit 1; sleep 2; done
 	$(MAKE) oracle-check
 	@echo "BetterTeaching disponível em http://127.0.0.1:8080"
 
@@ -50,3 +50,7 @@ backup restore:
 .PHONY: oracle-stats
 oracle-stats:
 	$(COMPOSE) exec -T oracle sqlplus -s -L / as sysdba < infra/oracle/stats.sql
+
+.PHONY: backup-review
+backup-review:
+	python3 infra/oracle/retention.py

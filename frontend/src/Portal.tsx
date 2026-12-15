@@ -19,7 +19,11 @@ async function request(path:string, data?:object,method='POST'){
     options.body=data instanceof URLSearchParams?data:JSON.stringify(data)
   }
   const response=await fetch('/api/v1'+path,options)
-  if(response.status===401 && path==='/conta')return null
+  if(response.status===401 && path!=='/login'){
+    window.dispatchEvent(new Event('bt-session-ended'))
+    if(path==='/conta')return null
+    throw new Error('Sessão encerrada. Entre novamente.')
+  }
   if(!response.ok)throw new Error(response.status===429?'Muitas tentativas. Aguarde um minuto.':
     response.status===400 && (path.includes('/conta/')||path==='/recuperar')?'Confira o usuário, o código ou a senha informada.':
     response.status===401?'Confira o usuário e a senha.':
@@ -50,6 +54,22 @@ export default function Portal({simulator}:{simulator:ReactNode}){
   const [term,setTerm]=useState('1')
   const [exam,setExam]=useState('1')
   const admin=account?.perfil==='ADMIN'
+
+  useEffect(()=>{
+    function clearSession(){
+      setAccount(null);setSelected(null);setUsers([]);setClasses([])
+      setSecurity(false);setMenu(false);setShowSimulator(false)
+    }
+    function restorePage(event:PageTransitionEvent){
+      if(event.persisted){clearSession();window.location.reload()}
+    }
+    window.addEventListener('bt-session-ended',clearSession)
+    window.addEventListener('pageshow',restorePage)
+    return ()=>{
+      window.removeEventListener('bt-session-ended',clearSession)
+      window.removeEventListener('pageshow',restorePage)
+    }
+  },[])
 
   async function refresh(){
     setUsers([]);setClasses([]);setSelected(null)

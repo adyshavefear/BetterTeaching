@@ -8,6 +8,10 @@
 | 4 · [Homologação](HOMOLOGACAO.md) | Aprovar regras escolares, testar fotos físicas e o portal autorizado, exercitar recuperação de dados | Em andamento. Simulação e conferência disponíveis. Cópia e restauração validadas na CI com dados fictícios. Homologação escolar e ensaio na instalação local pendentes |
 | 5 · Operação comercial | Hospedagem permanente, segurança operacional, privacidade, suporte e eventual conciliação bancária | Pendente. Sem contratação ou cobrança automática |
 
+## Segurança do piloto
+
+Consulte o [guia de segurança](SEGURANCA.md) antes de atualizar. O fluxo local separa o proprietário do Oracle da conta HTTP e inclui revisão manual das cópias. A homologação de produção permanece pendente.
+
 ## Roteiro de uso
 
 1. Atualize a develop e rode `make up`. Preserve o volume e as credenciais. Faça uma cópia do banco antes de atualizar uma instalação existente. O Flyway aplica a V4. Siga o [procedimento de atualização do Oracle](ORACLE.md) antes de atualizar.

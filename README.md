@@ -2,6 +2,8 @@
 
 ## Etapa 4 · Homologação com Oracle Free
 
+Leia o [guia de segurança do piloto](docs/SEGURANCA.md) para atualizar credenciais, revisar permissões e conferir a retenção das cópias.
+
 **Instalações existentes** — Antes de executar `make up`, leia o [guia do Oracle](docs/ORACLE.md), faça uma cópia com `make backup` e confira a restauração em volume separado com `make restore`. A migração V4 preenche a turma dos eventos antigos. Interrompa os serviços antigos de escrita durante a atualização.
 
 Consulte o [roadmap e o guia da etapa 3](docs/ROADMAP.md) para boletins, histórico, recuperação de acesso e integração assistida com o SIGEDUC.
