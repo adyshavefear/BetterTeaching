@@ -2,6 +2,7 @@
 import json
 import os
 import secrets
+from time import perf_counter
 from http.cookiejar import CookieJar
 from pathlib import Path
 from urllib.error import HTTPError
@@ -93,6 +94,41 @@ assert len(events)==7 and events[0]["antes"]=="F" and events[2]["antes"]=="8.5"
 assert len(teacher.call(prefix+"/historico?antes="+str(events[1]["id"])))==5
 other.call(prefix+"/boletins",expected=404)
 other.call(prefix+"/historico",expected=404)
+# Limite da API, ordem inversa, matrícula repetida e paginação do histórico.
+roster = [{"chamada": i, "aluno": f"L{i}"} for i in range(4, 204)]
+start = perf_counter()
+teacher.call(students, roster, expected=201)
+enrolled = perf_counter()
+batch = [dict(student, nota=student["chamada"] % 11) for student in reversed(roster)]
+teacher.call(grades, batch, expected=201)
+saved = perf_counter()
+assert len(teacher.call(page)) == 203
+final_exam = prefix + "/notas/lote?bimestre=4&avaliacao=3"
+teacher.call(final_exam, [batch[0], batch[0]], expected=409)
+teacher.call(final_exam, batch, expected=201)
+teacher.call(prefix + "/frequencia?" + date, {"chamada": 4, "presenca": "F"}, "PUT", 204)
+before_report = perf_counter()
+report = teacher.call(prefix + "/boletins")
+elapsed = perf_counter() - before_report
+assert len(report) == 203
+for i, row in enumerate(report[3:], start=4):
+    assert (row["chamada"], row["aluno"]) == (i, f"L{i}")
+    assert row["notas"] == [i % 11] + [None] * 10 + [i % 11]
+    assert row["faltas"] == int(i == 4) and row["presencas"] == 0
+history = []
+cursor = ""
+while True:
+    chunk = teacher.call(prefix + "/historico" + cursor)
+    if not chunk:
+        break
+    history.extend(chunk)
+    assert len(history) <= 408
+    cursor = "?antes=" + str(chunk[-1]["id"])
+assert len(history) == len({event["id"] for event in history}) == 408
+assert all(event["autor"] == "teste" for event in history)
+print(f"Oracle CI: 200 matrículas {enrolled-start:.3f}s, 200 notas {saved-enrolled:.3f}s, "
+      f"203 boletins {elapsed:.3f}s (HTTP, incluindo CSRF nas gravações).")
+
 account = teacher.call("conta")
 assert account["ativa"]
 admin.call("admin/professores/" + str(account["id"]), {

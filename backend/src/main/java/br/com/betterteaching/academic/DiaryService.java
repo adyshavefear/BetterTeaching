@@ -5,6 +5,8 @@ import br.com.betterteaching.access.AccountService;
 import java.math.BigDecimal;
 import java.security.Principal;
 import java.time.LocalDate;
+import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.List;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.http.HttpStatus;
@@ -28,8 +30,12 @@ public class DiaryService {
     public record Entry(int chamada, String aluno, BigDecimal nota, String presenca) {}
 
     long classroom(Principal user, String code) {
+        return classroom(accounts.owner(user), code);
+    }
+
+    private long classroom(long owner, String code) {
         return db.query("SELECT ID_TURMA FROM TB_BT_TURMA WHERE ID_USUARIO=? AND CD_ORIGEM=? AND FL_ARQUIVADA='N'",
-                (rs,i)->rs.getLong(1), accounts.owner(user), code)
+                (rs,i)->rs.getLong(1), owner, code)
             .stream().findFirst().orElseThrow(()->new ResponseStatusException(HttpStatus.NOT_FOUND));
     }
 
@@ -44,15 +50,18 @@ public class DiaryService {
     }
 
     public void enroll(Principal user,String codigo,Student student) {
-        insertStudent(classroom(user,codigo),student);
+        long id = classroom(user,codigo);
+        validateStudent(student);
+        db.update(INSERT_STUDENT, id, student.aluno().strip(), student.chamada());
     }
 
-    private void insertStudent(long id,Student student) {
+    private static final String INSERT_STUDENT =
+        "INSERT INTO TB_BT_MATRICULA (ID_TURMA,CD_ALUNO,NU_CHAMADA) VALUES (?,?,?)";
+
+    private void validateStudent(Student student) {
         if(student==null || student.chamada()<1 || student.chamada()>9999 || student.aluno()==null
                 || student.aluno().isBlank() || student.aluno().length()>128)
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST);
-        db.update("INSERT INTO TB_BT_MATRICULA (ID_TURMA,CD_ALUNO,NU_CHAMADA) VALUES (?,?,?)",
-            id,student.aluno().strip(),student.chamada());
     }
 
     public List<Entry> list(Principal user,String codigo,int bimestre,
@@ -117,8 +126,11 @@ public class DiaryService {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST);
     }
 
+    private static final String INSERT_GRADE =
+        "INSERT INTO TB_BT_NOTA (ID_MATRICULA,NU_BIMESTRE,NU_AVALIACAO,VL_NOTA) VALUES (?,?,?,?)";
+
     private void insertGrade(long id,int bimestre,int avaliacao,BigDecimal value) {
-        db.update("INSERT INTO TB_BT_NOTA (ID_MATRICULA,NU_BIMESTRE,NU_AVALIACAO,VL_NOTA) VALUES (?,?,?,?)",
+        db.update(INSERT_GRADE,
             id,bimestre,avaliacao,value);
     }
 
@@ -153,25 +165,52 @@ public class DiaryService {
     public void importStudents(Principal user, String codigo, List<Student> students) {
         long id = classroom(user,codigo);
         checkBatch(students);
-        for (Student student : students) insertStudent(id,student);
+        var rows = new ArrayList<Object[]>(students.size());
+        for (Student student : students) {
+            validateStudent(student);
+            rows.add(new Object[]{id, student.aluno().strip(), student.chamada()});
+        }
+        db.batchUpdate(INSERT_STUDENT, rows);
     }
 
     @Transactional
     public void importGrades(Principal user, String codigo, int bimestre, int avaliacao, List<ReviewedGrade> grades) {
-        long id = classroom(user,codigo);
+        long owner = accounts.owner(user);
+        long id = classroom(owner, codigo);
         validate(bimestre,avaliacao);
         checkBatch(grades);
+        int first = Integer.MAX_VALUE;
+        int last = Integer.MIN_VALUE;
         for (ReviewedGrade grade : grades) {
             if (grade == null) throw new ResponseStatusException(HttpStatus.BAD_REQUEST);
             validateGrade(grade.nota());
-            long enrollment = db.query("""
-                SELECT ID_MATRICULA FROM TB_BT_MATRICULA
-                WHERE ID_TURMA=? AND NU_CHAMADA=? AND CD_ALUNO=?
-                """, (rs,i)->rs.getLong(1),id,grade.chamada(),grade.aluno())
-                .stream().findFirst().orElseThrow(()->new ResponseStatusException(HttpStatus.CONFLICT));
-            // A chave primária impede que uma revisão atrasada sobrescreva uma nota.
-            insertGrade(enrollment,bimestre,avaliacao,grade.nota());
-            log(enrollment,field(bimestre,avaliacao),null,decimal(grade.nota()));
+            first = Math.min(first, grade.chamada());
+            last = Math.max(last, grade.chamada());
         }
+
+        // UK_BT_CHAMADA limita a leitura à faixa de chamadas da turma autorizada.
+        var enrollments = new HashMap<Student, Long>();
+        db.query("""
+            SELECT NU_CHAMADA, CD_ALUNO, ID_MATRICULA FROM TB_BT_MATRICULA
+             WHERE ID_TURMA=? AND NU_CHAMADA BETWEEN ? AND ?
+            """, rs -> {
+                enrollments.put(new Student(rs.getString(2), rs.getInt(1)), rs.getLong(3));
+            }, id, first, last);
+
+        var marks = new ArrayList<Object[]>(grades.size());
+        var events = new ArrayList<Object[]>(grades.size());
+        String label = field(bimestre, avaliacao);
+        for (ReviewedGrade grade : grades) {
+            Long enrollment = enrollments.remove(new Student(grade.aluno(), grade.chamada()));
+            if (enrollment == null) throw new ResponseStatusException(HttpStatus.CONFLICT);
+            marks.add(new Object[]{enrollment, bimestre, avaliacao, grade.nota()});
+            events.add(new Object[]{enrollment, owner, label, decimal(grade.nota())});
+        }
+        // Apenas INSERT. Uma colisão na PK desfaz o lote inteiro, inclusive o histórico.
+        db.batchUpdate(INSERT_GRADE, marks);
+        db.batchUpdate("""
+            INSERT INTO TB_BT_HISTORICO (ID_MATRICULA,ID_AUTOR,DS_CAMPO,VL_NOVO)
+            VALUES (?,?,?,?)
+            """, events);
     }
 }
