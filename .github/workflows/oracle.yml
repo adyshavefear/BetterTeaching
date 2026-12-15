@@ -39,6 +39,7 @@ jobs:
       - name: Conferir carga e planos de execução
         run: |
           make oracle-check CHECK_SQL=infra/oracle/check-load.sql
+          make oracle-stats
           python3 infra/oracle/plans.py > "$RUNNER_TEMP/plans.sql"
           make oracle-check CHECK_SQL="$RUNNER_TEMP/plans.sql"
       - name: Recriar contêineres mantendo o volume de teste

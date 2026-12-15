@@ -39,12 +39,18 @@ backup)
     }
     trap resume EXIT
     if [[ -n "$app" ]]; then docker stop -t 60 "$app" >/dev/null; fi
+    # O status do processo de entrada do contêiner não comprova o fechamento da instância.
+    docker exec -i "$oracle" sqlplus -s -L / as sysdba <<'SQL'
+WHENEVER OSERROR EXIT FAILURE
+WHENEVER SQLERROR EXIT FAILURE
+SHUTDOWN IMMEDIATE
+EXIT SUCCESS
+SQL
     docker stop -t 180 "$oracle" >/dev/null
-    [[ $(docker inspect -f '{{.State.ExitCode}}' "$oracle") == 0 ]] || {
-        echo 'Desligamento anormal. Cópia cancelada.' >&2; exit 1; }
+    [[ $(docker inspect -f '{{.State.Status}}' "$oracle") == exited ]]
     [[ -z $(docker ps -q --filter "volume=$volume") ]]
     docker run --rm --network none -v "$volume:/data:ro" "$helper" tar -C /data -Scf - . |
-        "${crypt[@]}" --symmetric --cipher-algo AES256 --compress-level 1 > "$tmp"
+        "${crypt[@]}" --symmetric --cipher-algo AES256 --s2k-count 65011712 --compress-level 1 > "$tmp"
     "${crypt[@]}" --decrypt "$tmp" >/dev/null
     ln -T -- "$tmp" "$archive"
     echo "Cópia verificada. Imagem Oracle de origem: $(docker inspect -f '{{.Image}}' "$oracle")"

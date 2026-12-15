@@ -39,3 +39,7 @@ up:
 .PHONY: backup restore
 backup restore:
 	@bash infra/oracle/recovery.sh $@ "$$BT_ARCHIVE"
+
+.PHONY: oracle-stats
+oracle-stats:
+	$(COMPOSE) exec -T oracle sqlplus -s -L / as sysdba < infra/oracle/stats.sql
