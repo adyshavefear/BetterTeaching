@@ -1,7 +1,5 @@
 package br.com.betterteaching.access;
 
-import org.springframework.beans.factory.annotation.Value;
-import org.springframework.boot.ApplicationRunner;
 import org.springframework.context.annotation.*;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.security.config.annotation.web.builders.HttpSecurity;
@@ -12,18 +10,6 @@ import org.springframework.security.web.SecurityFilterChain;
 @Configuration
 class SecurityConfig {
     @Bean BCryptPasswordEncoder encoder() { return new BCryptPasswordEncoder(12); }
-
-    @Bean ApplicationRunner bootstrap(JdbcTemplate db, BCryptPasswordEncoder encoder,
-            @Value("${BT_ADMIN_PASSWORD:}") String password) {
-        return args -> {
-            if (!password.isBlank() && db.queryForObject(
-                    "SELECT COUNT(*) FROM TB_BT_USUARIO WHERE FL_PERFIL='ADMIN'", Integer.class) == 0) {
-                if (password.length() < 16 || !PasswordController.valid(password)) throw new IllegalStateException("Senha inicial curta");
-                db.update("INSERT INTO TB_BT_USUARIO (NM_PROVEDOR,CD_EXTERNO,FL_PERFIL,DS_HASH) VALUES ('local','admin','ADMIN',?)",
-                        encoder.encode(password));
-            }
-        };
-    }
 
     @Bean UserDetailsService users(JdbcTemplate db) {
         return login -> db.query("""

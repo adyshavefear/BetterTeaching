@@ -24,8 +24,10 @@ services:
     environment:
       SERVER_ADDRESS: 0.0.0.0
       BT_DB_URL: jdbc:oracle:thin:@//oracle:1521/FREEPDB1
-      BT_DB_PASSWORD: ${BT_DB_PASSWORD:?Execute make prepare}
-      BT_ADMIN_PASSWORD: ${BT_ADMIN_PASSWORD:-}
+      BT_DB_USER: BT_RUNTIME
+      BT_DB_PASSWORD: ${BT_RUNTIME_PASSWORD:-}
+      SPRING_FLYWAY_ENABLED: "false"
+      SPRING_DATASOURCE_HIKARI_CONNECTION_INIT_SQL: ALTER SESSION SET CURRENT_SCHEMA=BT_APP
     ports:
       - "127.0.0.1:8080:8080"
 volumes:

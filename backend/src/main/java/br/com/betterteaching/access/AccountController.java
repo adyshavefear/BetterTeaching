@@ -61,6 +61,7 @@ class AccountController {
 
     @PutMapping("/admin/professores/{id}")
     @ResponseStatus(HttpStatus.NO_CONTENT)
+    @Transactional
     void update(@PathVariable long id,@RequestBody Subscription subscription) {
         if (subscription.validade()==null) throw new ResponseStatusException(HttpStatus.BAD_REQUEST);
         int changed = db.update("""
@@ -68,6 +69,9 @@ class AccountController {
             WHERE ID_USUARIO=? AND NU_VERSAO=?
             """,java.sql.Date.valueOf(subscription.validade()),subscription.suspensa()?"S":"N",id,subscription.versao());
         if (changed!=1) throw new ResponseStatusException(HttpStatus.CONFLICT);
+        if (subscription.suspensa()) {
+            db.update("UPDATE TB_BT_USUARIO SET NU_SESSAO=NU_SESSAO+1 WHERE ID_USUARIO=?", id);
+        }
     }
 
     record Renewal(String referencia,long versao) {}

@@ -46,6 +46,10 @@ class Client:
 admin = Client("admin", credentials["BT_ADMIN_PASSWORD"])
 admin.call("admin/professores", {"login": "teste", "senha": password, "validade": "2099-12-31"}, expected=201)
 teacher = Client("teste", password)
+teacher.call("admin/professores", expected=403)
+teacher.call("admin/professores/1", {"suspensa": True, "validade": "2099-12-31", "versao": 0}, "PUT", 403)
+teacher.call("admin/professores/1/renovar", {"referencia": "NEGADA", "versao": 0}, expected=403)
+admin.call("turmas", expected=403)
 teacher.call("turmas", {"nome": "Teste", "ano": 2026}, expected=201)
 turma = teacher.call("turmas")[0]
 assert turma["nome"] == "Teste" and turma["ano"] == 2026
@@ -134,6 +138,9 @@ assert account["ativa"]
 admin.call("admin/professores/" + str(account["id"]), {
     "suspensa": True, "validade": "2099-12-31", "versao": account["versao"]
 }, "PUT", 204)
+revoked = teacher
+revoked.call("turmas", expected=401)
+teacher = Client("teste", password)
 teacher.call("turmas", expected=403)
 teacher.call(page, expected=403)
 teacher.call(students, [second], expected=403)
@@ -143,6 +150,7 @@ teacher.call(prefix+"/boletins",expected=403)
 path="admin/professores/"+str(account["id"])+"/renovar"
 admin.call(path,{"referencia":"TESTE_01","versao":1},expected=204)
 admin.call(path,{"referencia":"TESTE_01","versao":2},expected=409)
+revoked.call("conta", expected=401)
 assert teacher.call("conta")["validade"]=="2100-01-31"
 secret=secrets.token_urlsafe(18)
 code=teacher.call("conta/codigo",{"atual":password})["codigo"]

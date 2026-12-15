@@ -19,3 +19,7 @@ except FileExistsError:
 if not any(line.startswith("BT_ADMIN_PASSWORD=") for line in path.read_text().splitlines()):
     with path.open("a", encoding="ascii") as env:
         print(f"BT_ADMIN_PASSWORD={secrets.token_urlsafe(24)}", file=env)
+
+if not any(line.startswith("BT_RUNTIME_PASSWORD=") for line in path.read_text().splitlines()):
+    with path.open("a", encoding="ascii") as env:
+        print(f"BT_RUNTIME_PASSWORD=Rt{secrets.token_hex(13)}", file=env)

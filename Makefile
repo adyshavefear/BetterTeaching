@@ -13,8 +13,8 @@ test:
 db:
 	$(COMPOSE) up -d --wait oracle
 
-api:
-	@export BT_ADMIN_PASSWORD="$$(sed -n 's/^BT_ADMIN_PASSWORD=//p' infra/oracle/.env)" BT_DB_PASSWORD="$$(sed -n 's/^BT_DB_PASSWORD=//p' infra/oracle/.env)" && test -n "$$BT_DB_PASSWORD" && mvn -f backend/pom.xml spring-boot:run
+api: provision
+	@export BT_DB_USER=BT_RUNTIME BT_DB_PASSWORD="$$(sed -n 's/^BT_RUNTIME_PASSWORD=//p' infra/oracle/.env)" SPRING_FLYWAY_ENABLED=false SPRING_DATASOURCE_HIKARI_CONNECTION_INIT_SQL="ALTER SESSION SET CURRENT_SCHEMA=BT_APP" && mvn -f backend/pom.xml spring-boot:run
 
 web:
 	npm --prefix frontend run dev
@@ -28,10 +28,17 @@ oracle-check:
 stop:
 	$(COMPOSE) stop app oracle
 
-.PHONY: up
-up:
+.PHONY: up provision
+provision:
 	python3 infra/oracle/prepare.py
-	$(COMPOSE) up -d --build app
+	$(COMPOSE) up -d --wait oracle
+	$(COMPOSE) build app
+	$(COMPOSE) stop app
+	@export BT_DB_PASSWORD="$$(sed -n 's/^BT_DB_PASSWORD=//p' infra/oracle/.env)" BT_ADMIN_PASSWORD="$$(sed -n 's/^BT_ADMIN_PASSWORD=//p' infra/oracle/.env)" && $(COMPOSE) run --rm --no-deps -e BT_DB_PASSWORD -e BT_ADMIN_PASSWORD -e BT_DB_USER=BT_APP app migrate
+	python3 infra/oracle/runtime.py
+
+up: provision
+	$(COMPOSE) up -d --no-build app
 	@for i in $$(seq 1 90); do curl -fs http://127.0.0.1:8080/api/v1/status && break; sleep 2; done
 	$(MAKE) oracle-check
 	@echo "BetterTeaching disponível em http://127.0.0.1:8080"

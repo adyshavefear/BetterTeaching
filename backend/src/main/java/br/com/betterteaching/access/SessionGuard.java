@@ -41,9 +41,10 @@ final class SessionGuard extends OncePerRequestFilter {
         }
         var auth=SecurityContextHolder.getContext().getAuthentication();
         if(auth!=null && auth.getPrincipal() instanceof AccountUser user){
-            var versions=db.query("SELECT NU_SESSAO FROM TB_BT_USUARIO WHERE NM_PROVEDOR='local' AND CD_EXTERNO=?",
-                    (rs,i)->rs.getLong(1),user.getUsername());
-            if(versions.isEmpty() || versions.get(0)!=user.version){
+            var versions=db.query("SELECT NU_SESSAO,FL_PERFIL FROM TB_BT_USUARIO WHERE NM_PROVEDOR='local' AND CD_EXTERNO=?",
+                    (rs,i)->rs.getLong(1)==user.version && user.getAuthorities().contains(
+                        new SimpleGrantedAuthority("ROLE_"+rs.getString(2))),user.getUsername());
+            if(versions.isEmpty() || !versions.get(0)){
                 if(req.getSession(false)!=null) req.getSession(false).invalidate();
                 SecurityContextHolder.clearContext();
                 res.setStatus(401);
