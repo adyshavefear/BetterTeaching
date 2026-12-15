@@ -1,6 +1,8 @@
 # BetterTeaching
 
-## Etapa 2 · Aplicação local com Oracle Free
+## Etapa 3 · Diário e acompanhamento com Oracle Free
+
+Consulte o [roadmap e o guia da etapa 3](docs/ROADMAP.md) para boletins, histórico, recuperação de acesso e integração assistida com o SIGEDUC.
 
 Em Linux com Docker Compose v2, Make, Python 3 e curl, rode na raiz do repositório
 

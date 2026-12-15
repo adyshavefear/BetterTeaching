@@ -25,5 +25,9 @@ spring:
     clean-disabled: true
     validate-on-migrate: true
   jackson:
+    parser:
+      strict-duplicate-detection: true
     deserialization:
       fail-on-unknown-properties: true
+      fail-on-null-for-primitives: true
+      accept-float-as-int: false

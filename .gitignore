@@ -46,3 +46,9 @@ Wallet_*/
 !/.dockerignore
 
 !/docs/exemplos/chamada.csv
+*.pfx
+*.gpg
+*.tar.gz
+*.bt
+**/turma.json
+**/notas.json

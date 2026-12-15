@@ -4,6 +4,7 @@ COPY frontend/package*.json ./
 RUN npm ci --no-audit --no-fund
 COPY frontend/ ./
 COPY web/reader.js /web/reader.js
+COPY web/excel.mjs web/tools.mjs /web/
 COPY test_reader.js /test_reader.js
 RUN node --test roster.test.mjs /test_reader.js
 RUN npm run build

@@ -234,3 +234,37 @@ ul{padding:0;list-style:none;margin:0}
   .flight{top:12%}
   .sun{top:12%}
 }
+.tabs{display:flex;gap:5px;flex-wrap:wrap;padding:6px;border:1px solid var(--line);background:white;border-radius:15px;margin:18px 0}
+.tabs button{font-size:14px;flex:1;padding:11px;color:var(--ink);background:#f1f5fc;min-width:110px}
+.tabs button[aria-pressed=true]{background:var(--ink);color:white}
+.report,.student,.event,.security{overflow-wrap:anywhere}
+.report{margin:20px 0;padding:clamp(16px,3vw,32px);background:white;border-radius:22px;border:1px solid var(--line)}
+.report h2,.report h3,.report .check,.tool .check,.report input[type=file]{margin:16px 0}
+.report .actions{margin:18px 0}
+.student,.event{border-top:1px solid var(--line);padding:16px 0;break-inside:avoid}
+.event span{float:right;font-weight:700}
+.event div{color:var(--muted);font-size:14px;clear:both}
+.termList{display:grid;grid-template-columns:repeat(4,1fr);gap:10px}
+.termList>div{padding:14px;border-radius:12px;background:#eaf1ff;font-size:14px}
+.termList b{font-size:22px;margin-left:10px}
+.termList div div{margin-top:5px;color:var(--muted)}
+.alert,[role=alert]{color:#972909}
+.trend{margin:20px 0}
+.trend div{display:grid;grid-template-columns:72px 1fr 57px;align-items:center;gap:12px;padding:5px}
+.trend meter{width:100%;height:25px}
+.trend meter::-webkit-meter-optimum-value{background:var(--blue)}
+.security{display:grid;gap:15px;padding:0;border:0;box-shadow:none}
+.security p,.security .tabs{margin:0}
+.security code{display:block;font-size:17px;user-select:all;background:#eef3ff;padding:10px}
+@media(max-width:620px){.termList{grid-template-columns:1fr 1fr}.report input[type=file]{font-size:12px}}
+@media print{
+  @page{margin:14mm}
+  body:has(.printable){background:white}
+  body:has(.printable) :is(header,footer,.skip,dialog,.noPrint,.tabs,button,main>div>small,main>div>h1,[role=status]){display:none!important}
+  #root,.workspace,.printable{width:100%;max-width:none;margin:0;padding:0;border:none;box-shadow:none}
+  .student h3,.student p{margin:5px 0}
+  body{font-size:11pt}
+}
+dialog[aria-labelledby=accountTitle]{height:min(660px,90dvh);overflow:auto}
+dialog[aria-labelledby=accountTitle] .row{position:sticky;top:0;background:white;z-index:1}
+dialog [aria-label="Fechar conta"],dialog [aria-label="Fechar login"]{width:44px;min-height:44px}

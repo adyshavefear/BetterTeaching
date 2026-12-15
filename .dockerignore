@@ -11,3 +11,5 @@
 !web/reader.js
 !frontend/roster.test.mjs
 !test_reader.js
+!web/excel.mjs
+!web/tools.mjs

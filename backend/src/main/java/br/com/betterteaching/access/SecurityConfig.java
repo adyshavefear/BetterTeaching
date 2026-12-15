@@ -18,7 +18,7 @@ class SecurityConfig {
         return args -> {
             if (!password.isBlank() && db.queryForObject(
                     "SELECT COUNT(*) FROM TB_BT_USUARIO WHERE FL_PERFIL='ADMIN'", Integer.class) == 0) {
-                if (password.length() < 16) throw new IllegalStateException("Senha inicial curta");
+                if (password.length() < 16 || !PasswordController.valid(password)) throw new IllegalStateException("Senha inicial curta");
                 db.update("INSERT INTO TB_BT_USUARIO (NM_PROVEDOR,CD_EXTERNO,FL_PERFIL,DS_HASH) VALUES ('local','admin','ADMIN',?)",
                         encoder.encode(password));
             }

@@ -1,12 +1,14 @@
+import Reports,{History} from './diary/Reports'
 import {useEffect,useState,type FormEvent} from 'react'
 
 import RosterImport from './diary/RosterImport'
 import PhotoReview from './diary/PhotoReview'
 import type {Entry,Student} from './diary/roster'
-type Props={code:string,initialTerm:string,initialExam:string,request:(path:string,data?:object,method?:string)=>Promise<any>}
+type Props={code:string,title:string,initialTerm:string,initialExam:string,request:(path:string,data?:object,method?:string)=>Promise<any>}
 const today=()=>new Intl.DateTimeFormat('sv-SE',{timeZone:'America/Sao_Paulo'}).format(new Date())
 
-export default function Diary({code,request,initialTerm,initialExam}:Props){
+export default function Diary({code,title,request,initialTerm,initialExam}:Props){
+  const [tab,setTab]=useState(0)
   const [term,setTerm]=useState(initialTerm)
   const [exam,setExam]=useState(initialExam)
   const [date,setDate]=useState(today)
@@ -80,6 +82,13 @@ export default function Diary({code,request,initialTerm,initialExam}:Props){
     }finally{setBusy(false)}
   }
   return <div>
+    <div className="tabs" role="group" aria-label="Área da turma">
+      {['Diário','Boletins e gráficos','Histórico','SIGEDUC'].map((name,i)=>
+        <button key={i} disabled={busy} aria-pressed={tab===i} onClick={()=>setTab(i)}>{name}</button>)}
+    </div>
+    {tab===2?<History base={base} request={request}/>:tab!==0?
+      <Reports key={tab} title={title} base={base} term={+term} request={request} portal={tab===3}/>:null}
+    <div hidden={tab!==0}>
     <form onSubmit={event=>save(event)}>
       <fieldset disabled={busy||!date}><legend>Adicionar aluno</legend>
         <div className="inputs">
@@ -120,5 +129,6 @@ export default function Diary({code,request,initialTerm,initialExam}:Props){
         </div>
       </fieldset>
     </form>)}
+    </div>
   </div>
 }

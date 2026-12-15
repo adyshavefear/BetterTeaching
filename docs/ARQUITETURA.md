@@ -6,7 +6,7 @@ A branch develop preserva o piloto. Os bancos são independentes e não existe i
 
 Use Docker Engine com Compose v2 e suporte a --wait, Python 3.10+, GNU Make e curl. Reserve as portas locais 1521 e 8080. A primeira instalação requer internet para baixar as imagens e dependências. Confira se o serviço Docker está acessível com `docker info` e `docker compose version`.
 
-1. Na raiz do repositório, execute `make up`. O comando gera senhas aleatórias, compila React e Java em etapas separadas, executa os testes, inicia o Oracle e aguarda o serviço FREEPDB1. O Flyway aplica V1 e V2 no esquema BT_APP.
+1. Na raiz do repositório, execute `make up`. O comando gera senhas aleatórias, compila React e Java em etapas separadas, executa os testes, inicia o Oracle e aguarda o serviço FREEPDB1. O Flyway aplica V1, V2 e V3 no esquema BT_APP.
 2. Aguarde a verificação das tabelas e da API. Abra [o painel](http://127.0.0.1:8080).
 3. Entre como **admin** com a senha da chave BT_ADMIN_PASSWORD em `infra/oracle/.env`. Leia esse valor apenas em um terminal privado. Nunca envie esse arquivo ao GitHub, a um atendimento ou a outro usuário.
 4. Crie um professor fictício com validade igual ou posterior ao dia atual. Saia e entre com a nova conta. Crie uma turma e confira se ela aparece na lista.
@@ -24,7 +24,7 @@ docker compose --env-file infra/oracle/.env logs --tail 50 oracle
 make oracle-check
 ```
 
-A verificação consulta as seis tabelas, a coluna DS_HASH e o endpoint de disponibilidade. Não compartilhe logs com credenciais ou dados escolares. Em caso de erro de migração, inspecione o esquema antes de tentar novamente. Crie V3 e seguintes para ajustes futuros. O fluxo do GitHub Actions usa um banco isolado e descarta o volume ao terminar. Ele não hospeda a aplicação.
+A verificação consulta as seis tabelas, a coluna DS_HASH e o endpoint de disponibilidade. Não compartilhe logs com credenciais ou dados escolares. Em caso de erro de migração, inspecione o esquema antes de tentar novamente. Crie V4 e seguintes para ajustes futuros. O fluxo do GitHub Actions usa um banco isolado e descarta o volume ao terminar. Ele não hospeda a aplicação.
 
 ## Desenvolvimento com recarga da interface
 
@@ -102,7 +102,7 @@ O [guia do diário](DIARIO.md) inclui uma chamada de exemplo e um gerador de ima
 
 As rotas novas usam o mesmo prefixo da turma. POST /alunos/lote recebe uma lista de objetos com chamada e aluno. POST /notas/lote recebe bimestre e avaliacao como parâmetros e uma lista com chamada, aluno e nota. O servidor confere os dados independentemente da prévia. Cada lote aceita de 1 a 200 itens. Qualquer erro reverte as inserções da transação. O índice único de matrícula por turma e a chave primária de nota protegem contra inserções concorrentes. O lote de notas nunca atualiza registros existentes.
 
-Rode `make test` com Node 24, Maven e as dependências locais instaladas. O teste do GitHub Actions também executa os casos de conflito e reversão em Oracle real pelo script infra/oracle/smoke.py. Não execute esse script em um banco com dados reais. Ainda não há histórico de edições nem envio da nova interface para o portal escolar.
+Rode `make test` com Node 24, Maven e as dependências locais instaladas. O teste do GitHub Actions também executa os casos de conflito e reversão em Oracle real pelo script infra/oracle/smoke.py. Não execute esse script em um banco com dados reais. O histórico registra gravações desde a migração V3. Veja o [roadmap](ROADMAP.md) para a transferência assistida.
 
 ## Direção visual e custos
 

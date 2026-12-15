@@ -1,3 +1,4 @@
+import {Security,Renewal} from './Security'
 import Arrow from "./Arrow"
 import fontLicense from "./fontes.txt?url"
 import Diary from "./Diary"
@@ -19,7 +20,9 @@ async function request(path:string, data?:object,method='POST'){
   }
   const response=await fetch('/api/v1'+path,options)
   if(response.status===401 && path==='/conta')return null
-  if(!response.ok)throw new Error(response.status===401?'Confira o usuário e a senha.':
+  if(!response.ok)throw new Error(response.status===429?'Muitas tentativas. Aguarde um minuto.':
+    response.status===400 && (path.includes('/conta/')||path==='/recuperar')?'Confira o usuário, o código ou a senha informada.':
+    response.status===401?'Confira o usuário e a senha.':
     response.status===409?'Registro duplicado ou alterado em outra sessão. Atualize a página.':
     response.status===403?'Acesso indisponível. Confira a assinatura ou entre novamente.':
     'Não foi possível concluir. Confira os campos e tente novamente.')
@@ -41,6 +44,8 @@ export default function Portal({simulator}:{simulator:ReactNode}){
   const [showSimulator,setShowSimulator]=useState(false)
   const dialog=useRef<HTMLDialogElement>(null)
   const menuButton=useRef<HTMLButtonElement>(null)
+  const [recover,setRecover]=useState(false)
+  const [security,setSecurity]=useState(false)
   const [menu,setMenu]=useState(false)
   const [term,setTerm]=useState('1')
   const [exam,setExam]=useState('1')
@@ -81,7 +86,7 @@ export default function Portal({simulator}:{simulator:ReactNode}){
     const data=new FormData(event.currentTarget)
     void act(()=>request(teachers+'/'+user.id,{validade:data.get('validade'),suspensa:data.has('suspensa'),versao:user.versao},'PUT'),'Assinatura atualizada.')
   }
-  function login(){setMenu(false);setNotice('');dialog.current?.showModal()}
+  function login(){setMenu(false);setRecover(false);setNotice('');dialog.current?.showModal()}
   function simulate(){
     setMenu(false);setNotice('');setShowSimulator(!showSimulator);window.scrollTo(0,0)
   }
@@ -97,6 +102,7 @@ export default function Portal({simulator}:{simulator:ReactNode}){
           <a href="#demonstracao" onClick={()=>setMenu(false)}>Demonstração</a>
           <a href="#recursos" onClick={()=>setMenu(false)}>Recursos</a>
         </>}
+        {account&&<button className="link" onClick={()=>{setSecurity(true);setMenu(false)}}>Minha conta</button>}
         <button className="link" onClick={simulate} disabled={busy}>
           {showSimulator?(account?'Voltar ao painel':'Voltar ao início'):'Simular média'}</button>
       </nav>
@@ -108,17 +114,22 @@ export default function Portal({simulator}:{simulator:ReactNode}){
       </div>
     </header>
     <main id="principal" className={landing?'home':'workspace'}>
+      {account&&security&&<AccountDialog close={()=>setSecurity(false)} done={()=>{
+        setSecurity(false);setAccount(null);setSelected(null);setUsers([]);setClasses([]);setShowSimulator(false)
+        setNotice('Senha alterada. Entre novamente e gere um código de recuperação.')
+      }}/>}
       {!account&&<dialog ref={dialog} aria-labelledby="loginTitle" onClose={()=>setNotice('')}>
         <Brand/>
-        <div className="row"><h2 id="loginTitle">Acesse seu diário</h2>
+        <div className="row"><h2 id="loginTitle">{recover?'Recuperar acesso':'Acesse seu diário'}</h2>
           <button className="link" aria-label="Fechar login" onClick={()=>dialog.current?.close()}>×</button>
         </div>
-        <form onSubmit={submit} className="login">
+        {recover?<Security request={request} recover done={()=>{setRecover(false);setNotice('Senha atualizada. Entre com a nova senha.')}}/>:<form onSubmit={submit} className="login">
           {message}
           <label>Usuário<input required name="username" autoComplete="username" maxLength={40}/></label>
           <label>Senha<input required name="password" type="password" autoComplete="current-password"/></label>
           <button disabled={busy}>Entrar</button>
-        </form>
+        </form>}
+        <button className="link" onClick={()=>{setRecover(!recover);setNotice('')}}>{recover?'Voltar ao login':'Esqueci minha senha'}</button>
         <p>Ambiente de desenvolvimento. Use apenas dados fictícios.</p>
       </dialog>}
       {account&&message}
@@ -142,7 +153,7 @@ export default function Portal({simulator}:{simulator:ReactNode}){
             </fieldset>
           </form>
           <h2>Assinaturas ({users.length})</h2>
-          {users.map(user=><form key={user.id+'-'+user.versao} onSubmit={e=>change(e,user)}>
+          {users.map(user=><div key={user.id+'-'+user.versao}><form onSubmit={e=>change(e,user)}>
             <fieldset><legend>{user.login} · {user.suspensa?'Suspensa':user.ativa?'Ativa':'Vencida'}</legend>
               <div className="inputs">
                 <label>Válida até<input required type="date" name="validade" defaultValue={user.validade}/></label>
@@ -150,9 +161,12 @@ export default function Portal({simulator}:{simulator:ReactNode}){
               </div>
               <button disabled={busy}>Salvar assinatura</button>
             </fieldset>
-          </form>)}
+          </form>
+          <Renewal request={request} id={user.id} version={user.versao}
+            done={()=>void act(async()=>{},'Mensalidade registrada e validade atualizada.')}/>
+          </div>)}
         </>:!account.ativa?<p>Assinatura {account.suspensa?'suspensa':'vencida'}. Procure o administrador para liberar o acesso.</p>:selected?<><button onClick={()=>void act(async()=>{})}>Voltar às turmas</button>
-          <Diary initialTerm={term} initialExam={exam} code={selected.codigo} request={request}/></>:<>
+          <Diary title={selected.nome+' · '+selected.ano} initialTerm={term} initialExam={exam} code={selected.codigo} request={request}/></>:<>
           <p>Assinatura válida até {account.validade.split('-').reverse().join('/')}</p>
           <fieldset disabled={busy} className="filters">
             <label>Bimestre<select value={term} onChange={e=>setTerm(e.target.value)}>{[1,2,3,4].map(n=><option key={n}>{n}</option>)}</select></label>
@@ -174,4 +188,14 @@ export default function Portal({simulator}:{simulator:ReactNode}){
       <footer><Brand/><a href={fontLicense}>Licenças das fontes</a><span>Ambiente de desenvolvimento · Use apenas dados fictícios.</span></footer>
     </main>
   </>
+}
+
+function AccountDialog({close,done}:{close:()=>void,done:()=>void}){
+  const modal=useRef<HTMLDialogElement>(null)
+  useEffect(()=>{modal.current?.showModal()},[])
+  return <dialog ref={modal} onClose={close} aria-labelledby="accountTitle">
+    <div className="row"><h2 id="accountTitle">Minha conta</h2>
+      <button className="link" aria-label="Fechar conta" onClick={()=>modal.current?.close()}>×</button></div>
+    <Security request={request} done={done}/>
+  </dialog>
 }

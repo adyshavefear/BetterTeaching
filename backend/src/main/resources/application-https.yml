@@ -1,0 +1,12 @@
+# Perfil opcional para homologação. A aplicação não inicia sem certificado.
+server:
+  ssl:
+    enabled: true
+    key-store: ${BT_TLS_STORE}
+    key-store-type: PKCS12
+    key-store-password: ${BT_TLS_PASSWORD}
+    enabled-protocols: TLSv1.2,TLSv1.3
+  servlet:
+    session:
+      cookie:
+        secure: true
