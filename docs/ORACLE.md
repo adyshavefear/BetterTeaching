@@ -46,3 +46,14 @@ Antes da atualização, faça a cópia e o ensaio com a versão correspondente a
 Após usar o diário, rode `make oracle-stats` no host Docker autorizado. A consulta administrativa local lista até 20 comandos por tempo médio no cache da PDB. Mostra identificador SQL, plano, execuções, tempo médio e total em ms e leituras lógicas médias. Os resultados são agregados desde a entrada no cache e podem desaparecer após reinício. O relatório não imprime o texto SQL nem valores de alunos.
 
 A CI cria dez turmas adicionais de 200 alunos, preenche as 12 avaliações e mede 40 leituras por cenário com 1 e 8 requisições concorrentes na mesma sessão. Os tempos HTTP incluem autenticação da sessão, consulta e transformação da resposta. O plano estimado usa o SQL do backend com valores de teste. Pode diferir do plano real com parâmetros JDBC. Compare execuções equivalentes antes de alterar índices ou o pool.
+
+### Ensaio de 15/12/2026
+
+Na [execução da V4](https://github.com/adyshavefear/BetterTeaching/actions/runs/49532325037), a cópia criptografada foi restaurada em outro volume. A CI conferiu 2.203 matrículas, 24.403 notas, 24.408 eventos e duas marcações de frequência, além de um lançamento com nota zero e presença. Este cenário não mede o custo da frequência de um ano letivo.
+
+| Leituras HTTP | p95 com 1 requisição por vez | p95 com 8 simultâneas |
+| --- | --- | --- |
+| Boletins | 12,1 ms | 65,5 ms |
+| Histórico | 7,9 ms | 43,4 ms |
+
+O plano estimado do histórico passou da leitura integral para a varredura decrescente de IX_BT_HIST_TURMA_EVT. Nas medições SQL de 92 execuções, a [V3](https://github.com/adyshavefear/BetterTeaching/actions/runs/49531546077) registrou 2,90 ms e 190 leituras lógicas em média. A [primeira medição da V4](https://github.com/adyshavefear/BetterTeaching/actions/runs/49531777923) registrou 1,75 ms e 232 leituras. A V4 final registrou 3,27 ms e 229 leituras. As duas primeiras execuções concluíram a carga e falharam depois na preparação do volume de restauração. A última passou em todas as etapas. Os tempos variaram entre runners e não demonstram ganho estável de latência. O pool permanece com máximo de quatro conexões. Reavalie com sessões independentes e frequência representativa antes de aumentar esse limite.
